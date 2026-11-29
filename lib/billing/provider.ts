@@ -1,3 +1,4 @@
+import type { TrackerDb } from "../db/postgres";
 import { currentDate } from "../tracker/rules.mjs";
 import { mutate, snapshot } from "../tracker/service.mjs";
 
@@ -18,7 +19,7 @@ export type ExternalPaymentEvent = {
 export interface BillingProvider {
   readonly name: string;
   reconcilePayment(
-    db: D1Database,
+    db: TrackerDb,
     systemActor: Record<string, unknown>,
     event: ExternalPaymentEvent,
   ): Promise<{ recorded: boolean; verified: boolean }>;
@@ -26,7 +27,7 @@ export interface BillingProvider {
 
 /**
  * Default transactional billing adapter.
- * Both manual finance reconciliation today and Stripe/Razorpay webhooks
+ * Both manual finance reconciliation today and external payment webhooks
  * tomorrow route through this exact idempotent state-machine path.
  */
 export const billingProvider: BillingProvider = {

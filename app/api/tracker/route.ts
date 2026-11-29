@@ -1,5 +1,5 @@
-import { env } from "cloudflare:workers";
 import { authProvider } from "../../../lib/auth/provider";
+import { getPostgresDb } from "../../../lib/db/postgres";
 import {
   identify,
   mutate,
@@ -18,7 +18,7 @@ function isAllowedOrigin(req: Request): boolean {
   const url = new URL(req.url);
   if (origin === url.origin) return true;
 
-  // Support reverse-proxy / CDN forwarded host & protocol headers.
+  // Support reverse-proxy / Vercel forwarded host & protocol headers.
   const forwardedHost = req.headers.get("x-forwarded-host");
   const forwardedProto = req.headers.get("x-forwarded-proto") || "https";
   if (forwardedHost && origin === `${forwardedProto}://${forwardedHost}`) {
@@ -44,13 +44,9 @@ async function handle(req: Request, write: boolean) {
       }
     }
 
-    const db = env.DB;
-    if (!db) {
-      throw new Problem("Database binding is unavailable.", 503);
-    }
-
+    const db = getPostgresDb();
     const identity = await authProvider.resolveIdentity();
-    const who = await identify(db, identity, env.FOUNDER_EMAIL);
+    const who = await identify(db, identity, process.env.FOUNDER_EMAIL);
 
     if (write) {
       const payload = await req.text();

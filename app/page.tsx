@@ -1,7 +1,7 @@
-import { env } from "cloudflare:workers";
 import { authProvider } from "../lib/auth/provider";
 import Brand from "./brand";
 import DevLogin from "./dev-login";
+import EmailLogin from "./email-login";
 import Workspace from "./workspace";
 
 export const dynamic = "force-dynamic";
@@ -11,8 +11,10 @@ export default async function Home() {
   if (await authProvider.resolveIdentity()) {
     return <Workspace signOutUrl={signOutUrl} />;
   }
+
   const devAuth = authProvider.isDevAuthEnabled();
-  const founderEmail = env.FOUNDER_EMAIL || "founder@outliers.local";
+  const supabaseConfigured = authProvider.isSupabaseConfigured();
+  const founderEmail = process.env.FOUNDER_EMAIL || "founder@outliers.local";
 
   return (
     <main className="login">
@@ -38,15 +40,8 @@ export default async function Home() {
         <div className="login-copy">
           <span className="eyebrow">Community workspace</span>
           <h2>Welcome back.</h2>
-          <p>Sign in to open your Outliers Club tracker.</p>
-          <a
-            className="button primary wide"
-            href={authProvider.signInPath("/")}
-            target="_top"
-          >
-            Sign in with ChatGPT
-          </a>
-          <small>Use the email address on your club invitation.</small>
+          <p>Sign in with the email address on your club invitation.</p>
+          <EmailLogin supabaseConfigured={supabaseConfigured} />
           {devAuth && <DevLogin founderEmail={founderEmail} />}
         </div>
       </section>

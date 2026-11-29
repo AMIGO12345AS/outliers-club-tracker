@@ -1,10 +1,5 @@
-import { env } from "cloudflare:workers";
 import { cookies } from "next/headers";
-import {
-  chatGPTSignInPath,
-  chatGPTSignOutPath,
-  getChatGPTUser,
-} from "../../app/chatgpt-auth";
+import { createSupabaseServerClient } from "../supabase/server";
 
 export const DEV_AUTH_COOKIE = "outliers_dev_user";
 
@@ -13,18 +8,26 @@ export type AuthIdentity = {
   email: string;
   displayName: string;
   fullName: string | null;
-  provider: "gateway" | "dev-cookie" | "oauth" | "magic-link";
+  provider: "supabase" | "dev-cookie";
 };
 
 export interface AuthProvider {
   isDevAuthEnabled(): boolean;
+  isSupabaseConfigured(): boolean;
   resolveIdentity(): Promise<AuthIdentity | null>;
   signInPath(returnTo?: string): string;
   signOutPath(returnTo?: string): string;
 }
 
 export function isDevAuthEnabled(): boolean {
-  return env.DEV_AUTH_BYPASS === "true";
+  return process.env.DEV_AUTH_BYPASS === "true";
+}
+
+export function isSupabaseConfigured(): boolean {
+  return Boolean(
+    process.env.NEXT_PUBLIC_SUPABASE_URL &&
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+  );
 }
 
 async function resolveDevCookieUser(): Promise<AuthIdentity | null> {
@@ -53,33 +56,40 @@ async function resolveDevCookieUser(): Promise<AuthIdentity | null> {
   }
 }
 
-const gatewayAuthProvider: AuthProvider = {
+async function resolveSupabaseUser(): Promise<AuthIdentity | null> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return null;
+
+  const { data, error } = await supabase.auth.getUser();
+  if (error || !data?.user || !data.user.email) return null;
+
+  const fullName =
+    typeof data.user.user_metadata?.full_name === "string" &&
+    data.user.user_metadata.full_name.trim()
+      ? data.user.user_metadata.full_name.trim()
+      : null;
+
+  return {
+    userId: data.user.id,
+    email: data.user.email,
+    displayName: fullName ?? data.user.email,
+    fullName,
+    provider: "supabase",
+  };
+}
+
+export const authProvider: AuthProvider = {
   isDevAuthEnabled,
+  isSupabaseConfigured,
   async resolveIdentity() {
     const devUser = await resolveDevCookieUser();
     if (devUser) return devUser;
-
-    const user = await getChatGPTUser();
-    if (!user) return null;
-    return {
-      ...user,
-      provider: "gateway",
-    };
+    return resolveSupabaseUser();
   },
-  signInPath(returnTo = "/") {
-    return chatGPTSignInPath(returnTo);
+  signInPath() {
+    return "/";
   },
-  signOutPath(returnTo = "/") {
-    if (isDevAuthEnabled()) {
-      return "/api/dev-auth?signout=1";
-    }
-    return chatGPTSignOutPath(returnTo);
+  signOutPath() {
+    return "/api/auth/signout";
   },
 };
-
-/**
- * Active authentication provider boundary.
- * Swap this single adapter when connecting Better Auth, Google OAuth,
- * Clerk, or Magic Link authentication in production.
- */
-export const authProvider: AuthProvider = gatewayAuthProvider;
