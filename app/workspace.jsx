@@ -57,7 +57,7 @@ const subtitles = {
   Memberships: "Track programme access, renewals and upcoming expiries.",
   Finance: "Record and reconcile community payments.",
   Cohorts: "Manage cohort dates, offline breaks and events.",
-  Curriculum: "Manage programme activities.",
+  Curriculum: "Manage programme activities, blueprints and preparation.",
   "Follow-ups": "Members who need support or have been flagged by staff.",
   Settings: "Set programme rewards and membership defaults.",
   Access: "Manage staff invitations and account access.",
@@ -67,16 +67,18 @@ const subtitles = {
   Leaderboard: "Opted-in members from your cohort.",
   Profile: "Your membership, preferences and preparation.",
 };
+
 export default function Workspace() {
-  const [s, set] = useState(null),
-    [problem, fail] = useState(""),
-    [tab, setTab] = useState(""),
-    [week, setWeek] = useState(1),
-    [spec, form] = useState(null),
-    [busy, lock] = useState(false),
-    [notice, notify] = useState("");
+  const [s, set] = useState(null);
+  const [problem, fail] = useState("");
+  const [tab, setTab] = useState("");
+  const [week, setWeek] = useState(1);
+  const [spec, form] = useState(null);
+  const [busy, lock] = useState(false);
+  const [notice, notify] = useState("");
   const phone = usePhone();
   const pending = useRef(false);
+
   const refresh = useCallback(async () => {
     const r = await fetch("/api/tracker", { cache: "no-store" });
     const data = await r.json();
@@ -85,16 +87,19 @@ export default function Workspace() {
     fail("");
     return data;
   }, []);
+
   useEffect(() => {
     refresh().catch((e) => fail(e.message));
   }, [refresh]);
+
   useEffect(() => {
     if (!notice) return;
     const timer = setTimeout(() => notify(""), 5500);
     return () => clearTimeout(timer);
   }, [notice]);
-  const role = s?.user.role,
-    member = role === "member";
+
+  const role = s?.user.role;
+  const member = role === "member";
   const groups = member
     ? [
         [
@@ -118,8 +123,9 @@ export default function Workspace() {
           ["Settings", ...(role === "founder" ? ["Access"] : []), "Audit log"],
         ],
       ];
-  const allowed = groups.flatMap((g) => g[1]),
-    current = allowed.includes(tab) ? tab : allowed[0];
+  const allowed = groups.flatMap((g) => g[1]);
+  const current = allowed.includes(tab) ? tab : allowed[0];
+
   useEffect(() => {
     const sync = () => {
       try {
@@ -132,11 +138,13 @@ export default function Workspace() {
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
   }, []);
+
   function go(t) {
     location.hash = encodeURIComponent(t);
     setTab(t);
     window.scrollTo(0, 0);
   }
+
   async function save(body) {
     if (pending.current) throw Error("A change is being saved.");
     pending.current = true;
@@ -145,11 +153,11 @@ export default function Workspace() {
     const resources = [
       "settings:programme",
       "settings:config",
-      "settings:unlocks",
       "profile:" + s.user.id,
       "completion:" + s.user.id + ":" + body.task,
       "person:" + body.person,
-      ...["task", "payment", "cohort"].map((t) => t + ":" + body.id),
+      "cohort:" + body.cohort,
+      ...["task", "payment", "cohort", "event"].map((t) => t + ":" + body.id),
     ];
     const versions = Object.fromEntries(
       resources.map((k) => [k, s.versions[k] || 0]),
@@ -184,15 +192,19 @@ export default function Workspace() {
           ? body.done
             ? "Activity completed."
             : "Activity reopened."
-          : "Changes saved.",
+          : body.action?.startsWith("delete_")
+            ? "Record removed."
+            : "Changes saved.",
       );
     } finally {
       pending.current = false;
       lock(false);
     }
   }
-  const act = (body) => save(body).catch((e) => notify(e.message)),
-    edit = (kind, row) => form(formFor(kind, s, row));
+
+  const act = (body) => save(body).catch((e) => notify(e.message));
+  const edit = (kind, row) => form(formFor(kind, s, row));
+
   if (!s)
     return (
       <main className="state-screen">
@@ -213,6 +225,7 @@ export default function Workspace() {
         </div>
       </main>
     );
+
   return (
     <div className="shell">
       {phone && (
@@ -320,8 +333,35 @@ export default function Workspace() {
               <RefreshCw size={17} />
             </button>
           </div>
-          {!s.weeks.length && ["Home","Programme","Curriculum","My progress","Leaderboard"].includes(current) ? (
-            <section className="panel"><div className="panel-body"><h2>No programme yet</h2>{current === "Curriculum" ? <><p>Create the four-week plan, then add activities for your members.</p><button className="primary" onClick={()=>edit("programme")}>Create programme</button></> : <p>Your programme will appear here once staff create it.</p>}</div></section>
+          {!s.weeks.length &&
+          [
+            "Home",
+            "Programme",
+            "Curriculum",
+            "My progress",
+            "Leaderboard",
+          ].includes(current) ? (
+            <section className="panel">
+              <div className="panel-body">
+                <h2>No programme yet</h2>
+                {current === "Curriculum" ? (
+                  <>
+                    <p>
+                      Create the four-week plan, then add activities for your
+                      members.
+                    </p>
+                    <button
+                      className="primary"
+                      onClick={() => edit("programme")}
+                    >
+                      Create programme
+                    </button>
+                  </>
+                ) : (
+                  <p>Your programme will appear here once staff create it.</p>
+                )}
+              </div>
+            </section>
           ) : phone && current === "Home" ? (
             <Today {...{ s, act, busy, go }} />
           ) : ["Home", "Overview"].includes(current) ? (
@@ -335,9 +375,16 @@ export default function Workspace() {
               }}
             />
           ) : ["Members", "Memberships", "Follow-ups"].includes(current) ? (
-            <Directory key={current} s={s} tab={current} edit={edit} />
+            <Directory
+              key={current}
+              s={s}
+              tab={current}
+              edit={edit}
+              act={act}
+              busy={busy}
+            />
           ) : current === "Cohorts" ? (
-            <Cohorts s={s} edit={edit} />
+            <Cohorts s={s} edit={edit} act={act} busy={busy} />
           ) : ["Programme", "Curriculum"].includes(current) ? (
             <Programme {...{ s, week, setWeek, edit, act, busy }} />
           ) : current === "Finance" ? (

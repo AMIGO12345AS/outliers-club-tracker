@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   sqliteTable,
   text,
@@ -5,6 +6,7 @@ import {
   primaryKey,
   index,
   uniqueIndex,
+  type AnySQLiteColumn,
 } from "drizzle-orm/sqlite-core";
 
 export const cohorts = sqliteTable("cohorts", {
@@ -13,6 +15,18 @@ export const cohorts = sqliteTable("cohorts", {
   start: text().notNull(),
   pause: integer().notNull().default(0),
 });
+
+export const cohortUnlocks = sqliteTable(
+  "cohort_unlocks",
+  {
+    cohort: text()
+      .notNull()
+      .references(() => cohorts.id, { onDelete: "cascade" }),
+    dayNumber: integer("day_number").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.cohort, t.dayNumber] })],
+);
+
 export const people = sqliteTable(
   "people",
   {
@@ -34,14 +48,17 @@ export const people = sqliteTable(
   },
   (t) => [index("people_cohort").on(t.cohort)],
 );
+
 export const tasks = sqliteTable("task_edits", {
   id: text().primaryKey(),
   data: text().notNull(),
 });
+
 export const settings = sqliteTable("settings", {
   id: text().primaryKey(),
   data: text().notNull(),
 });
+
 export const completions = sqliteTable(
   "completions",
   {
@@ -52,30 +69,55 @@ export const completions = sqliteTable(
     day: text().notNull(),
     ontime: integer().notNull(),
   },
-  (t) => [primaryKey({ columns: [t.person, t.task] })],
+  (t) => [
+    primaryKey({ columns: [t.person, t.task] }),
+    index("completions_person").on(t.person),
+  ],
 );
-export const events = sqliteTable("events", {
-  id: text().primaryKey(),
-  cohort: text()
-    .notNull()
-    .references(() => cohorts.id),
-  title: text().notNull(),
-  date: text().notNull(),
-  time: text().notNull(),
-  location: text().notNull(),
-});
-export const payments = sqliteTable("payments", {
-  id: text().primaryKey(),
-  person: text()
-    .notNull()
-    .references(() => people.id),
-  amount: integer().notNull(),
-  category: text().notNull(),
-  date: text().notNull(),
-  reference: text().notNull().unique(),
-  method: text().notNull(),
-  status: text().notNull(),
-});
+
+export const events = sqliteTable(
+  "events",
+  {
+    id: text().primaryKey(),
+    cohort: text()
+      .notNull()
+      .references(() => cohorts.id),
+    title: text().notNull(),
+    date: text().notNull(),
+    time: text().notNull(),
+    location: text().notNull(),
+  },
+  (t) => [index("events_cohort_date").on(t.cohort, t.date, t.time)],
+);
+
+export const payments = sqliteTable(
+  "payments",
+  {
+    id: text().primaryKey(),
+    person: text()
+      .notNull()
+      .references(() => people.id),
+    amount: integer().notNull(),
+    category: text().notNull(),
+    date: text().notNull(),
+    reference: text().notNull(),
+    method: text().notNull(),
+    status: text().notNull(),
+    refundOf: text("refund_of").references((): AnySQLiteColumn => payments.id),
+    externalId: text("external_id"),
+  },
+  (t) => [
+    uniqueIndex("payments_reference_active_unique")
+      .on(t.reference)
+      .where(sql`${t.status} != 'Rejected'`),
+    uniqueIndex("payments_external_id_unique")
+      .on(t.externalId)
+      .where(sql`${t.externalId} IS NOT NULL`),
+    index("payments_person").on(t.person),
+    index("payments_date").on(t.date),
+  ],
+);
+
 export const audit = sqliteTable(
   "audit",
   {
@@ -87,7 +129,11 @@ export const audit = sqliteTable(
     version: integer().notNull(),
     scope: text().notNull(),
   },
-  (t) => [uniqueIndex("resource_revision").on(t.resource, t.version)],
+  (t) => [
+    uniqueIndex("resource_revision").on(t.resource, t.version),
+    index("audit_scope_id").on(t.scope, t.id),
+    index("audit_actor_scope").on(t.actor, t.scope),
+  ],
 );
 
 export const membershipChanges = sqliteTable(

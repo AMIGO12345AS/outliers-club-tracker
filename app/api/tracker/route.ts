@@ -1,43 +1,80 @@
 import { env } from "cloudflare:workers";
-import { getChatGPTUser } from "../../chatgpt-auth";
+import { authProvider } from "../../../lib/auth/provider";
 import {
   identify,
   mutate,
   Problem,
   snapshot,
 } from "../../../lib/tracker/service.mjs";
+
 export const dynamic = "force-dynamic";
+
+const MAX_PAYLOAD_BYTES = 64_000;
+
+function isAllowedOrigin(req: Request): boolean {
+  const origin = req.headers.get("origin");
+  if (!origin) return false;
+
+  const url = new URL(req.url);
+  if (origin === url.origin) return true;
+
+  // Support reverse-proxy / CDN forwarded host & protocol headers.
+  const forwardedHost = req.headers.get("x-forwarded-host");
+  const forwardedProto = req.headers.get("x-forwarded-proto") || "https";
+  if (forwardedHost && origin === `${forwardedProto}://${forwardedHost}`) {
+    return true;
+  }
+
+  return false;
+}
+
 async function handle(req: Request, write: boolean) {
-  const headers = { "Cache-Control": "private, no-store", Vary: "Cookie" };
+  const headers = {
+    "Cache-Control": "private, no-store",
+    Vary: "Cookie",
+    "X-Content-Type-Options": "nosniff",
+  };
   try {
-    if (
-      write &&
-      (req.headers.get("origin") !== new URL(req.url).origin ||
-        !req.headers.get("content-type")?.includes("application/json"))
-    )
-      throw new Problem("Request origin could not be verified.", 403);
-    const db = env.DB!;
-    const who = await identify(db, await getChatGPTUser(), env.FOUNDER_EMAIL);
+    if (write) {
+      if (
+        !isAllowedOrigin(req) ||
+        !req.headers.get("content-type")?.includes("application/json")
+      ) {
+        throw new Problem("Request origin could not be verified.", 403);
+      }
+    }
+
+    const db = env.DB;
+    if (!db) {
+      throw new Problem("Database binding is unavailable.", 503);
+    }
+
+    const identity = await authProvider.resolveIdentity();
+    const who = await identify(db, identity, env.FOUNDER_EMAIL);
+
     if (write) {
       const payload = await req.text();
-      if (payload.length > 24000)
+      if (payload.length > MAX_PAYLOAD_BYTES) {
         throw new Problem("Request is too large.", 413);
-      let data;
+      }
+      let data: unknown;
       try {
         data = JSON.parse(payload);
       } catch {
-        throw new Problem("Invalid JSON.");
+        throw new Problem("Invalid JSON.", 400);
       }
       await mutate(db, who, data);
       return Response.json({ saved: true }, { headers });
     }
+
     return Response.json(await snapshot(db, who), { headers });
   } catch (error) {
-    if (!(error instanceof Problem))
+    if (!(error instanceof Problem)) {
       console.error(
         "Tracker operation failed",
         error instanceof Error ? error.message : "Unexpected error",
       );
+    }
     return Response.json(
       {
         error:
@@ -49,5 +86,6 @@ async function handle(req: Request, write: boolean) {
     );
   }
 }
+
 export const GET = (req: Request) => handle(req, false);
 export const POST = (req: Request) => handle(req, true);

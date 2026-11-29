@@ -37,8 +37,8 @@ const shortDate = (date, options) =>
 function Sheet({ title, close, children }) {
   const ref = useRef(null);
   useEffect(() => {
-    const sheet = ref.current,
-      previous = document.body.style.overflow;
+    const sheet = ref.current;
+    const previous = document.body.style.overflow;
     sheet.showModal();
     document.body.style.overflow = "hidden";
     return () => {
@@ -181,24 +181,29 @@ export function Today({ s, act, busy, go }) {
     days.find((d) => d.open && !d.complete) ||
     days.find((d) => d.date > s.today) ||
     days.at(-1);
-  const [choice, select] = useState(null),
-    [detail, open] = useState(null);
+  const [choice, select] = useState(null);
+  const [detail, open] = useState(null);
   const day = days.find((d) => d.number === choice) || defaultDay;
   const week = day ? Math.floor((day.number - 1) / 7) : 0;
-  const tasks = s.tasks.filter((t) => t.dayNumber === day?.number),
-    canWork = s.eligible && day?.open;
-  const selectedTask = tasks.find((t) => t.id === detail),
-    upcoming = s.events.filter((e) => e.date >= s.today).slice(0, 3);
-  const complete = s.stats?.completed || 0,
-    weekDone = days
-      .slice(week * 7, week * 7 + 7)
-      .filter((d) => d.complete).length;
+  const tasks = s.tasks.filter((t) => t.dayNumber === day?.number);
+  const canWork = s.eligible && day?.open;
+  const selectedTask = tasks.find((t) => t.id === detail);
+  const upcoming = s.events.filter((e) => e.date >= s.today).slice(0, 3);
+  const complete = s.stats?.completed || 0;
+  const weekDone = days
+    .slice(week * 7, week * 7 + 7)
+    .filter((d) => d.complete).length;
+
   return (
     <div className="today-feed">
       <section className="field-cover" aria-label="Current programme week">
         <div className="cover-copy">
-          <span>Week {week + 1} of 4</span>
-          <h2>{s.weeks[week].theme}</h2>
+          <span>
+            Week {week + 1} of {s.weeks.length || 4}
+          </span>
+          <h2>
+            {s.weeks[week]?.theme || s.programmeName || "Club programme"}
+          </h2>
           <small>{s.cohorts[0]?.name}</small>
         </div>
         <div className="cover-track">
@@ -257,7 +262,9 @@ export function Today({ s, act, busy, go }) {
           <p className="quiet-state">
             {s.user.expiry && s.user.expiry < s.today
               ? "Your membership has expired."
-              : "Membership status: " + s.user.status + "."}{" "}
+              : "Membership status: " +
+                (s.user.effectiveStatus || s.user.status) +
+                "."}{" "}
             Contact your community manager for access.
           </p>
         ) : !day ? (
@@ -265,14 +272,14 @@ export function Today({ s, act, busy, go }) {
         ) : null}
         <div className="activity-list">
           {tasks.map((t) => {
-            const done = s.completed.includes(t.id),
-              Icon = done
-                ? Check
-                : !canWork
-                  ? LockKeyhole
-                  : t.type === "Video lesson" || t.type === "Live workshop"
-                    ? Play
-                    : BookOpen;
+            const done = s.completed.includes(t.id);
+            const Icon = done
+              ? Check
+              : !canWork
+                ? LockKeyhole
+                : t.type === "Video lesson" || t.type === "Live workshop"
+                  ? Play
+                  : BookOpen;
             return (
               <button
                 className="activity-entry"

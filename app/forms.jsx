@@ -1,7 +1,16 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
 import { X } from "lucide-react";
-import { roles, statuses, categories, addDays } from "../lib/tracker/rules.mjs";
+import {
+  roles,
+  statuses,
+  categories,
+  paymentMethods,
+  taskStatuses,
+  taskTypes,
+  addDays,
+} from "../lib/tracker/rules.mjs";
+
 const opt = (name, items, value) => ({ name, items, value });
 const field = (name, label, value = "", type = "text", extra = {}) => ({
   name,
@@ -18,10 +27,12 @@ const choice = (name, label, items, value) => ({
 const check = (name, label, value = false) =>
   field(name, label, !!value, "checkbox");
 const options = (xs) => xs.map((x) => [x, x]);
+
 export function formFor(kind, s, row = {}) {
-  const cs = s.cohorts.map((c) => [c.id, c.name]),
-    members = s.members?.map((p) => [p.id, p.name]) || [],
-    fin = ["founder", "developer"].includes(s.user.role);
+  const cs = s.cohorts.map((c) => [c.id, c.name]);
+  const members = s.members?.map((p) => [p.id, p.name]) || [];
+  const fin = ["founder", "developer"].includes(s.user.role);
+
   switch (kind) {
     case "invite":
       return {
@@ -60,7 +71,15 @@ export function formFor(kind, s, row = {}) {
         title: row.name,
         action: "member",
         base: { person: row.id },
+        today: s.today,
         fields: [
+          field("name", "Full name", row.name),
+          ...(!row.claimed || s.user.role === "founder"
+            ? [field("email", "Sign-in email", row.email, "email")]
+            : []),
+          ...(cs.length
+            ? [choice("cohort", "Cohort", cs, row.cohort || cs[0]?.[0])]
+            : []),
           choice("status", "Membership", options(statuses), row.status),
           field("expiry", "Expiry date", row.expiry || "", "date", {
             optional: true,
@@ -96,14 +115,15 @@ export function formFor(kind, s, row = {}) {
       };
     case "event":
       return {
-        title: "Schedule an event",
+        title: row.id ? "Edit event" : "Schedule an event",
         action: "event",
+        base: { id: row.id },
         fields: [
-          field("title", "Event title"),
+          field("title", "Event title", row.title || ""),
           choice("cohort", "Cohort", cs, row.cohort || cs[0]?.[0]),
-          field("date", "Event date", s.today, "date"),
-          field("time", "Time in India", "20:00", "time"),
-          field("location", "Location or meeting link"),
+          field("date", "Event date", row.date || s.today, "date"),
+          field("time", "Time in India", row.time || "20:00", "time"),
+          field("location", "Location or meeting link", row.location || ""),
         ],
       };
     case "programme":
@@ -112,8 +132,24 @@ export function formFor(kind, s, row = {}) {
         action: "programme",
         fields: [
           field("name", "Programme name", s.programmeName),
-          ...Array.from({length:4}, (_, i) => field("week"+(i+1), "Week "+(i+1)+" title", s.weeks[i]?.theme)),
+          ...Array.from({ length: 4 }, (_, i) => [
+            field("week" + (i + 1), "Week " + (i + 1) + " title", s.weeks[i]?.theme || ""),
+            field(
+              "objective" + (i + 1),
+              "Week " + (i + 1) + " objective",
+              s.weeks[i]?.objective || "",
+              "text",
+              { optional: true },
+            ),
+          ]).flat(),
         ],
+      };
+    case "day_title":
+      return {
+        title: "Rename Day " + row.dayNumber,
+        action: "day_title",
+        base: { dayNumber: row.dayNumber },
+        fields: [field("title", "Day title", row.title || "Day " + row.dayNumber)],
       };
     case "task":
       return {
@@ -129,14 +165,7 @@ export function formFor(kind, s, row = {}) {
           choice(
             "type",
             "Activity type",
-            options([
-              "Live workshop",
-              "Video lesson",
-              "Practical assignment",
-              "Guest session",
-              "Weekly reflection",
-              "Personal blueprint",
-            ]),
+            options(taskTypes),
             row.type || "Practical assignment",
           ),
           field("instructions", "Instructions", row.instructions, "textarea"),
@@ -144,10 +173,17 @@ export function formFor(kind, s, row = {}) {
           field("videoUrl", "Resource URL", row.videoUrl || "", "url", {
             optional: true,
           }),
+          field(
+            "customXP",
+            "Custom XP (leave blank for default)",
+            row.customXP ?? "",
+            "number",
+            { min: 0, max: 1000, optional: true },
+          ),
           choice(
             "status",
             "Publication",
-            options(["Published", "Draft", "Archived"]),
+            options(taskStatuses),
             row.status || "Draft",
           ),
           check(
@@ -157,6 +193,35 @@ export function formFor(kind, s, row = {}) {
           ),
         ],
         numeric: ["dayNumber"],
+        convert: (v) => ({
+          ...v,
+          customXP:
+            v.customXP === "" || v.customXP === null || v.customXP === undefined
+              ? null
+              : Number(v.customXP),
+        }),
+      };
+    case "blueprint":
+      return {
+        title: row.id ? "Edit blueprint" : "Add blueprint",
+        action: "blueprint",
+        base: { id: row.id, taskId: row.taskId },
+        fields: [
+          field(
+            "instructions",
+            "Blueprint instructions",
+            row.instructions || "",
+            "textarea",
+          ),
+          field("aiPrompt", "AI prompt", row.aiPrompt || "", "textarea"),
+        ],
+      };
+    case "prep":
+      return {
+        title: row.id ? "Edit preparation item" : "Add preparation item",
+        action: "prep",
+        base: { id: row.id },
+        fields: [field("text", "Checklist item", row.text || "")],
       };
     case "payment":
       return {
@@ -171,16 +236,30 @@ export function formFor(kind, s, row = {}) {
             step: 0.01,
           }),
           field("reference", "Unique transaction reference"),
-          choice(
-            "method",
-            "Payment method",
-            options(["UPI", "Bank transfer", "Cash", "Card", "Other"]),
-            "UPI",
-          ),
+          choice("method", "Payment method", options(paymentMethods), "UPI"),
           field("date", "Payment date", s.today, "date", { max: s.today }),
         ],
         convert: (v) => ({ ...v, amount: Math.round(Number(v.amount) * 100) }),
         save: "Record for review",
+      };
+    case "edit_payment":
+      return {
+        title: "Edit pending payment",
+        action: "edit_payment",
+        base: { id: row.id },
+        fields: [
+          choice("category", "Category", options(categories), row.category),
+          field("amount", "Amount in rupees", row.amount / 100, "number", {
+            min: 0.01,
+            max: 1000000,
+            step: 0.01,
+          }),
+          field("reference", "Unique transaction reference", row.reference),
+          choice("method", "Payment method", options(paymentMethods), row.method),
+          field("date", "Payment date", row.date, "date", { max: s.today }),
+        ],
+        convert: (v) => ({ ...v, amount: Math.round(Number(v.amount) * 100) }),
+        save: "Update payment",
       };
     case "config":
       return {
@@ -223,19 +302,23 @@ export function formFor(kind, s, row = {}) {
       throw Error("Unknown form");
   }
 }
+
 export function Editor({ spec, close, save, busy }) {
-  const ref = useRef(null),
-    id = useId(),
-    [values, set] = useState(() =>
-      Object.fromEntries(spec.fields.map((f) => [f.name, f.value ?? ""])),
-    ),
-    [error, setError] = useState("");
+  const ref = useRef(null);
+  const id = useId();
+  const [values, set] = useState(() =>
+    Object.fromEntries(spec.fields.map((f) => [f.name, f.value ?? ""])),
+  );
+  const [error, setError] = useState("");
+
   useEffect(() => {
     const d = ref.current;
     d.showModal();
     return () => d.close();
   }, []);
+
   const change = (k, v) => set((old) => ({ ...old, [k]: v }));
+
   async function submit(e) {
     e.preventDefault();
     setError("");
@@ -249,6 +332,7 @@ export function Editor({ spec, close, save, busy }) {
       setError(err.message);
     }
   }
+
   return (
     <dialog
       ref={ref}
@@ -327,9 +411,7 @@ export function Editor({ spec, close, save, busy }) {
             type="button"
             className="link-btn"
             onClick={() => {
-              const today = new Intl.DateTimeFormat("sv-SE", {
-                timeZone: "Asia/Kolkata",
-              }).format(new Date());
+              const today = spec.today;
               change(
                 "expiry",
                 addDays(values.expiry > today ? values.expiry : today, 30),

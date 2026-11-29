@@ -1,9 +1,11 @@
-import { getChatGPTUser, chatGPTSignInPath } from "./chatgpt-auth";
+import { authProvider } from "../lib/auth/provider";
 import Brand from "./brand";
 import Workspace from "./workspace";
+
 export const dynamic = "force-dynamic";
+
 export default async function Home() {
-  if (await getChatGPTUser()) return <Workspace />;
+  if (await authProvider.resolveIdentity()) return <Workspace />;
   return (
     <main className="login">
       <div className="login-art">
@@ -31,7 +33,7 @@ export default async function Home() {
           <p>Sign in to open your Outliers Club tracker.</p>
           <a
             className="button primary wide"
-            href={chatGPTSignInPath("/")}
+            href={authProvider.signInPath("/")}
             target="_top"
           >
             Sign in with ChatGPT

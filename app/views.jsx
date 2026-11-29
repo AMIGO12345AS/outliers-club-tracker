@@ -31,6 +31,7 @@ import {
   categories,
   businessReport,
 } from "../lib/tracker/rules.mjs";
+
 export const dayLabel = (d) =>
   d
     ? new Date(d + "T12:00:00Z").toLocaleDateString("en-IN", {
@@ -40,6 +41,7 @@ export const dayLabel = (d) =>
         timeZone: "UTC",
       })
     : "—";
+
 const dayCount = (n) => n + (n === 1 ? " day" : " days");
 const money = (n) =>
   new Intl.NumberFormat("en-IN", {
@@ -48,18 +50,21 @@ const money = (n) =>
     maximumFractionDigits: 2,
   }).format(n);
 const initials = (name) =>
-  name
+  (name || "?")
     .split(/\s+/)
     .slice(0, 2)
     .map((s) => s[0])
     .join("")
     .toUpperCase();
+
 export function Avatar({ name }) {
   return <span className="avatar">{initials(name)}</span>;
 }
+
 function Blank({ children }) {
   return <p className="blank">{children}</p>;
 }
+
 function Panel({ title, action, children }) {
   return (
     <section className="panel">
@@ -71,6 +76,7 @@ function Panel({ title, action, children }) {
     </section>
   );
 }
+
 function Badge({ children }) {
   return (
     <span
@@ -80,6 +86,7 @@ function Badge({ children }) {
           "Verified",
           "Active programme",
           "Active continuation",
+          "Programme completed",
           "Published",
           "Active",
         ].includes(children)
@@ -93,6 +100,7 @@ function Badge({ children }) {
     </span>
   );
 }
+
 function Add({ children, onClick, disabled }) {
   return (
     <button className="primary" disabled={disabled} onClick={onClick}>
@@ -101,6 +109,7 @@ function Add({ children, onClick, disabled }) {
     </button>
   );
 }
+
 function Stats({ items }) {
   return (
     <div className="stats">
@@ -116,6 +125,7 @@ function Stats({ items }) {
     </div>
   );
 }
+
 function DataTable({ columns, rows, empty }) {
   if (!rows.length) return <Blank>{empty}</Blank>;
   return (
@@ -143,6 +153,7 @@ function DataTable({ columns, rows, empty }) {
     </div>
   );
 }
+
 function download(name, columns, rows) {
   const quote = (v) => {
     let t = String(v ?? "");
@@ -156,13 +167,14 @@ function download(name, columns, rows) {
     ],
     { type: "text/csv;charset=utf-8" },
   );
-  const url = URL.createObjectURL(blob),
-    a = document.createElement("a");
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
   a.href = url;
   a.download = name + ".csv";
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
 function Export({ onClick }) {
   return (
     <button onClick={onClick}>
@@ -171,6 +183,7 @@ function Export({ onClick }) {
     </button>
   );
 }
+
 function WeekCards({ s, onPick }) {
   return (
     <div className="week-grid">
@@ -184,7 +197,8 @@ function WeekCards({ s, onPick }) {
     </div>
   );
 }
-export function EventList({ events }) {
+
+export function EventList({ events, edit, act, busy }) {
   return events.length ? (
     <div className="list">
       {events.map((e) => (
@@ -198,7 +212,7 @@ export function EventList({ events }) {
             </small>
             <b>{e.date.slice(-2)}</b>
           </div>
-          <div>
+          <div className="grow">
             <strong>{e.title}</strong>
             <small>
               {e.time} IST ·{" "}
@@ -211,6 +225,23 @@ export function EventList({ events }) {
               )}
             </small>
           </div>
+          {edit && act && (
+            <div className="actions">
+              <button disabled={busy} onClick={() => edit("event", e)}>
+                Edit
+              </button>
+              <button
+                disabled={busy}
+                onClick={() => {
+                  if (window.confirm(`Delete event "${e.title}"?`)) {
+                    act({ action: "delete_event", id: e.id });
+                  }
+                }}
+              >
+                Delete
+              </button>
+            </div>
+          )}
         </div>
       ))}
     </div>
@@ -218,32 +249,32 @@ export function EventList({ events }) {
     <Blank>No upcoming events scheduled.</Blank>
   );
 }
-export function Overview({ s, go, edit, pickWeek }) {
-  const isMember = s.user.role === "member",
-    visible = s.members || [],
-    stats = s.stats;
-  const c = s.cohorts.find((x) => x.id === s.user.cohort),
-    pending = (s.payments || []).filter((p) => p.status === "Pending").length;
-  const upcoming = s.events.filter((e) => e.date >= s.today).slice(0, 4),
-    attention = visible.filter((p) => p.flagged || inactive(p, s));
+
+export function Overview({ s, go, pickWeek }) {
+  const isMember = s.user.role === "member";
+  const visible = s.members || [];
+  const stats = s.stats;
+  const c = s.cohorts.find((x) => x.id === s.user.cohort);
+  const pending = (s.payments || []).filter((p) => p.status === "Pending").length;
+  const upcoming = s.events.filter((e) => e.date >= s.today).slice(0, 4);
+  const attention = visible.filter((p) => p.flagged || inactive(p, s));
+
   return (
     <>
-      {s.weeks.length > 0 && <div className="hero">
-        <div>
-          <span className="eyebrow light">The core programme</span>
-          <h2>{s.programmeName || "Club programme"}</h2>
-          <p>
-            {isMember
-              ? c?.name
-              : "Four-week community programme"}
-          </p>
-          <button onClick={() => go(isMember ? "Programme" : "Curriculum")}>
-            {isMember ? "Open my programme" : "View curriculum"}
-            <BookOpen size={16} />
-          </button>
+      {s.weeks.length > 0 && (
+        <div className="hero">
+          <div>
+            <span className="eyebrow light">The core programme</span>
+            <h2>{s.programmeName || "Club programme"}</h2>
+            <p>{isMember ? c?.name : "Four-week community programme"}</p>
+            <button onClick={() => go(isMember ? "Programme" : "Curriculum")}>
+              {isMember ? "Open my programme" : "View curriculum"}
+              <BookOpen size={16} />
+            </button>
+          </div>
         </div>
-      </div>
-      }<Stats
+      )}
+      <Stats
         items={
           isMember
             ? [
@@ -328,16 +359,19 @@ export function Overview({ s, go, edit, pickWeek }) {
         </Panel>
       </div>
       {!isMember && <BusinessTrends s={s} />}
-      {s.weeks.length > 0 && <Panel title="Programme weeks">
-        <WeekCards s={s} onPick={pickWeek} />
-      </Panel>}
+      {s.weeks.length > 0 && (
+        <Panel title="Programme weeks">
+          <WeekCards s={s} onPick={pickWeek} />
+        </Panel>
+      )}
     </>
   );
 }
+
 function BusinessTrends({ s }) {
   const [month, change] = useState(s.today.slice(0, 7));
-  const months = businessReport(s, month),
-    pct = (n) => (n == null ? "—" : n + "%");
+  const months = businessReport(s, month);
+  const pct = (n) => (n == null ? "—" : n + "%");
   return (
     <Panel
       title="Membership trends"
@@ -380,18 +414,21 @@ function BusinessTrends({ s }) {
     </Panel>
   );
 }
+
 function NextTask({ s, go }) {
   if (!s.eligible)
     return (
       <Blank>
-        Your membership is {s.user.status.toLowerCase()}. Contact your community
+        Your membership is {(s.user.effectiveStatus || s.user.status).toLowerCase()}. Contact your community
         manager for programme access.
       </Blank>
     );
-  const d = s.stats.days.find((d) => d.open && d.required > d.checked);
+  const days = s.stats?.days || [];
+  const d = days.find((d) => d.open && d.required > d.checked);
+  const dayTitle = d ? s.days?.[d.number - 1]?.title || "Day " + d.number : null;
   return (
     <div className="panel-body">
-      <h3>{d ? s.days[d.number - 1].title : "You’re up to date."}</h3>
+      <h3>{dayTitle || "You’re up to date."}</h3>
       <p>
         {d
           ? "Day " +
@@ -405,34 +442,38 @@ function NextTask({ s, go }) {
     </div>
   );
 }
+
 function inactive(p, s) {
   const c = s.cohorts.find((x) => x.id === p.cohort);
   return (
     c &&
     active(p, s.today) &&
     s.today <= scheduled(c, 28) &&
-    s.today >= addDays(p.stats.last || c.start, 3)
+    s.today >= addDays(p.stats?.last || c.start, 3)
   );
 }
-export function Directory({ s, tab, edit }) {
-  const [q, search] = useState(""),
-    [cid, cohort] = useState(""),
-    [status, filter] = useState("");
+
+export function Directory({ s, tab, edit, act, busy }) {
+  const [q, search] = useState("");
+  const [cid, cohort] = useState("");
+  const [status, filter] = useState("");
   let members = s.members.filter(
     (p) =>
       (!cid || p.cohort === cid) &&
-      (!status || p.status === status) &&
+      (!status || (p.effectiveStatus || p.status) === status) &&
       (p.name + " " + p.email).toLowerCase().includes(q.toLowerCase()),
   );
   if (tab === "Follow-ups")
     members = members.filter((p) => inactive(p, s) || p.flagged);
-  const cn = (id) => s.cohorts.find((c) => c.id === id)?.name || "—",
-    expiries = s.members.filter(
-      (p) =>
-        p.expiry >= s.today &&
-        p.expiry <= addDays(s.today, 14) &&
-        active(p, s.today),
-    );
+  const cn = (id) => s.cohorts.find((c) => c.id === id)?.name || "—";
+  const expiries = s.members.filter(
+    (p) =>
+      p.expiry &&
+      p.expiry >= s.today &&
+      p.expiry <= addDays(s.today, 14) &&
+      active(p, s.today),
+  );
+
   return (
     <>
       {tab === "Memberships" && (
@@ -508,7 +549,9 @@ export function Directory({ s, tab, edit }) {
             onChange={(e) => filter(e.target.value)}
           >
             <option value="">All statuses</option>
-            {[...new Set(s.members.map((p) => p.status))].map((x) => (
+            {[
+              ...new Set(s.members.map((p) => p.effectiveStatus || p.status)),
+            ].map((x) => (
               <option key={x}>{x}</option>
             ))}
           </select>
@@ -528,7 +571,7 @@ export function Directory({ s, tab, edit }) {
           }
           rows={members.map((p) => [
             p.id,
-            <div className="identity">
+            <div className="identity" key="id">
               <Avatar name={p.name} />
               <div>
                 <strong>{p.name}</strong>
@@ -536,13 +579,49 @@ export function Directory({ s, tab, edit }) {
               </div>
             </div>,
             cn(p.cohort),
-            <Badge>{p.status}</Badge>,
-            tab === "Follow-ups" ? dayLabel(p.contact) : <details>
-              <summary>{p.stats.percent}% · {p.stats.completed}/28 days</summary>
-              <small>{p.stats.xp} XP · Last activity {dayLabel(p.stats.last)}</small>
-              <ul>{s.tasks.filter(t=>t.status==="Published").map(t=><li key={t.id}>Day {t.dayNumber} · {t.title} · {p.completedTasks.includes(t.id)?"Complete":"Incomplete"}</li>)}</ul>
-            </details>,
-            <button onClick={() => edit("member", p)}>Manage</button>,
+            <Badge key="b">{p.effectiveStatus || p.status}</Badge>,
+            tab === "Follow-ups" ? (
+              dayLabel(p.contact)
+            ) : (
+              <details key="d">
+                <summary>
+                  {p.stats?.percent || 0}% · {p.stats?.completed || 0}/28 days
+                </summary>
+                <small>
+                  {p.stats?.xp || 0} XP · Last activity{" "}
+                  {dayLabel(p.stats?.last)}
+                </small>
+                <ul>
+                  {s.tasks
+                    .filter((t) => t.status === "Published")
+                    .map((t) => (
+                      <li key={t.id}>
+                        Day {t.dayNumber} · {t.title} ·{" "}
+                        {p.completedTasks.includes(t.id)
+                          ? "Complete"
+                          : "Incomplete"}
+                      </li>
+                    ))}
+                </ul>
+              </details>
+            ),
+            <div className="actions" key="a">
+              <button disabled={busy} onClick={() => edit("member", p)}>
+                Manage
+              </button>
+              {!p.claimed && act && (
+                <button
+                  disabled={busy}
+                  onClick={() => {
+                    if (window.confirm(`Remove unclaimed invitation for ${p.name}?`)) {
+                      act({ action: "delete_invite", person: p.id });
+                    }
+                  }}
+                >
+                  Remove
+                </button>
+              )}
+            </div>,
           ])}
         />
       </Panel>
@@ -564,11 +643,11 @@ export function Directory({ s, tab, edit }) {
               p.name,
               p.email,
               cn(p.cohort),
-              p.status,
+              p.effectiveStatus || p.status,
               p.expiry,
-              p.stats.completed,
-              p.stats.xp,
-              p.stats.streak,
+              p.stats?.completed || 0,
+              p.stats?.xp || 0,
+              p.stats?.streak || 0,
             ]),
           )
         }
@@ -576,7 +655,8 @@ export function Directory({ s, tab, edit }) {
     </>
   );
 }
-export function Cohorts({ s, edit }) {
+
+export function Cohorts({ s, edit, act, busy }) {
   const [filter, set] = useState("");
   return (
     <>
@@ -593,14 +673,33 @@ export function Cohorts({ s, edit }) {
             "",
           ]}
           empty="Create your first cohort and choose when its 28-day programme begins."
-          rows={s.cohorts.map((c) => [
-            c.id,
-            <strong>{c.name}</strong>,
-            dayLabel(c.start) + " – " + dayLabel(scheduled(c, 28)),
-            s.members.filter((p) => p.cohort === c.id).length,
-            dayCount(c.pause),
-            <button onClick={() => edit("cohort", c)}>Edit</button>,
-          ])}
+          rows={s.cohorts.map((c) => {
+            const count = s.members.filter((p) => p.cohort === c.id).length;
+            return [
+              c.id,
+              <strong key="n">{c.name}</strong>,
+              dayLabel(c.start) + " – " + dayLabel(scheduled(c, 28)),
+              count,
+              dayCount(c.pause),
+              <div className="actions" key="a">
+                <button disabled={busy} onClick={() => edit("cohort", c)}>
+                  Edit
+                </button>
+                {count === 0 && act && (
+                  <button
+                    disabled={busy}
+                    onClick={() => {
+                      if (window.confirm(`Delete cohort "${c.name}" and its events?`)) {
+                        act({ action: "delete_cohort", id: c.id });
+                      }
+                    }}
+                  >
+                    Delete
+                  </button>
+                )}
+              </div>,
+            ];
+          })}
         />
       </Panel>
       <Panel
@@ -630,11 +729,15 @@ export function Cohorts({ s, edit }) {
         </div>
         <EventList
           events={s.events.filter((e) => !filter || e.cohort === filter)}
+          edit={edit}
+          act={act}
+          busy={busy}
         />
       </Panel>
     </>
   );
 }
+
 export function DayActivities({
   s,
   tasks,
@@ -646,8 +749,8 @@ export function DayActivities({
 }) {
   const [copy, setCopy] = useState("");
   return tasks.map((t) => {
-    const bp = s.blueprints.find((b) => b.taskId === t.id),
-      done = s.completed?.includes(t.id);
+    const bp = s.blueprints.find((b) => b.taskId === t.id);
+    const done = s.completed?.includes(t.id);
     return (
       <article className="activity" key={t.id}>
         <div className="row">
@@ -657,11 +760,36 @@ export function DayActivities({
           <div className="grow">
             <small>
               {t.type} · {t.isMandatory ? "Required" : "Optional"}
+              {t.xpValue != null ? " · " + t.xpValue + " XP" : ""}
               {staff ? " · " + t.status : ""}
             </small>
             <strong>{t.title}</strong>
           </div>
-          {staff && <button onClick={() => edit("task", t)}>Edit</button>}
+          {staff && (
+            <div className="actions">
+              <button disabled={busy} onClick={() => edit("task", t)}>
+                Edit
+              </button>
+              <button
+                disabled={busy}
+                onClick={() =>
+                  edit("blueprint", bp ? bp : { taskId: t.id })
+                }
+              >
+                {bp ? "Edit blueprint" : "Add blueprint"}
+              </button>
+              <button
+                disabled={busy}
+                onClick={() => {
+                  if (window.confirm(`Delete activity "${t.title}"?`)) {
+                    act({ action: "delete_task", id: t.id });
+                  }
+                }}
+              >
+                Delete
+              </button>
+            </div>
+          )}
         </div>
         {available && (
           <div className="task-body">
@@ -676,27 +804,41 @@ export function DayActivities({
                 <summary>Blueprint instructions &amp; prompt</summary>
                 <p>{bp.instructions}</p>
                 <blockquote>{bp.aiPrompt}</blockquote>
-                <button
-                  onClick={async () => {
-                    try {
-                      await navigator.clipboard.writeText(bp.aiPrompt);
-                      setCopy(bp.id);
-                    } catch {
-                      setCopy("manual:" + bp.id);
-                    }
-                  }}
-                >
-                  {copy === bp.id ? (
-                    <ClipboardCheck size={15} />
-                  ) : (
-                    <Clipboard size={15} />
-                  )}{" "}
-                  {copy === bp.id
-                    ? "Copied"
-                    : copy === "manual:" + bp.id
-                      ? "Select the prompt above to copy"
-                      : "Copy prompt"}
-                </button>
+                <div className="actions">
+                  <button
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(bp.aiPrompt);
+                        setCopy(bp.id);
+                      } catch {
+                        setCopy("manual:" + bp.id);
+                      }
+                    }}
+                  >
+                    {copy === bp.id ? (
+                      <ClipboardCheck size={15} />
+                    ) : (
+                      <Clipboard size={15} />
+                    )}{" "}
+                    {copy === bp.id
+                      ? "Copied"
+                      : copy === "manual:" + bp.id
+                        ? "Select the prompt above to copy"
+                        : "Copy prompt"}
+                  </button>
+                  {staff && (
+                    <button
+                      disabled={busy}
+                      onClick={() => {
+                        if (window.confirm("Delete this blueprint?")) {
+                          act({ action: "delete_blueprint", id: bp.id });
+                        }
+                      }}
+                    >
+                      Remove blueprint
+                    </button>
+                  )}
+                </div>
               </details>
             )}
             {!staff && (
@@ -720,18 +862,49 @@ export function DayActivities({
     );
   });
 }
+
 export function Programme({ s, week, setWeek, edit, act, busy }) {
   const staff = s.user.role !== "member";
   const w = s.weeks[week - 1];
+  const [unlockCohort, setUnlockCohort] = useState(s.cohorts[0]?.id || "");
+  const activeCohortId = unlockCohort || s.cohorts[0]?.id || "";
+  const activeUnlocks = s.cohortUnlocks?.[activeCohortId] || {};
+
+  if (!w) {
+    return (
+      <Blank>Programme schedule is not configured yet.</Blank>
+    );
+  }
+
   return (
     <>
-      {staff && <div className="panel-head"><h2>{s.programmeName || "Club programme"}</h2><button onClick={()=>edit("programme")}>Edit programme</button></div>}
+      {staff && (
+        <div className="panel-head">
+          <h2>{s.programmeName || "Club programme"}</h2>
+          <div className="actions">
+            {s.cohorts.length > 0 && (
+              <select
+                aria-label="Cohort for early unlocks"
+                value={activeCohortId}
+                onChange={(e) => setUnlockCohort(e.target.value)}
+              >
+                {s.cohorts.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    Early unlocks: {c.name}
+                  </option>
+                ))}
+              </select>
+            )}
+            <button onClick={() => edit("programme")}>Edit programme</button>
+          </div>
+        </div>
+      )}
       <div className="tabs" aria-label="Programme week">
-        {s.weeks.map((w, i) => (
+        {s.weeks.map((wk, i) => (
           <button
             aria-pressed={week === i + 1}
             onClick={() => setWeek(i + 1)}
-            key={w.id}
+            key={wk.id}
           >
             Week {i + 1}
           </button>
@@ -758,8 +931,8 @@ export function Programme({ s, week, setWeek, edit, act, busy }) {
       {s.days
         .filter((d) => d.weekNumber === week)
         .map((d) => {
-          const info = s.stats?.days[d.dayNumber - 1],
-            available = staff || (s.eligible && info?.open);
+          const info = s.stats?.days?.[d.dayNumber - 1];
+          const available = staff || (s.eligible && info?.open);
           const tasks = s.tasks.filter(
             (t) =>
               t.dayNumber === d.dayNumber &&
@@ -787,21 +960,34 @@ export function Programme({ s, week, setWeek, edit, act, busy }) {
               </summary>
               <div className="day-body">
                 {staff && (
-                  <label className="check-field">
-                    <input
-                      type="checkbox"
-                      checked={!!s.early[d.dayNumber]}
+                  <div className="row">
+                    {activeCohortId ? (
+                      <label className="check-field grow">
+                        <input
+                          type="checkbox"
+                          checked={!!activeUnlocks[d.dayNumber]}
+                          disabled={busy}
+                          onChange={(e) =>
+                            act({
+                              action: "unlock",
+                              cohort: activeCohortId,
+                              day: d.dayNumber,
+                              open: e.target.checked,
+                            })
+                          }
+                        />
+                        Release this day early for selected cohort
+                      </label>
+                    ) : (
+                      <span className="grow" />
+                    )}
+                    <button
                       disabled={busy}
-                      onChange={(e) =>
-                        act({
-                          action: "unlock",
-                          day: d.dayNumber,
-                          open: e.target.checked,
-                        })
-                      }
-                    />
-                    Release this day early for all cohorts
-                  </label>
+                      onClick={() => edit("day_title", d)}
+                    >
+                      Rename day
+                    </button>
+                  </div>
                 )}
                 <DayActivities
                   {...{ s, tasks, staff, available, edit, act, busy }}
@@ -810,21 +996,56 @@ export function Programme({ s, week, setWeek, edit, act, busy }) {
             </details>
           );
         })}
+      {staff && (
+        <Panel
+          title="Preparation checklist"
+          action={<Add onClick={() => edit("prep")}>Add item</Add>}
+        >
+          {s.prep.length ? (
+            <div className="list">
+              {s.prep.map((p) => (
+                <div className="row" key={p.id}>
+                  <span className="grow">{p.text}</span>
+                  <div className="actions">
+                    <button disabled={busy} onClick={() => edit("prep", p)}>
+                      Edit
+                    </button>
+                    <button
+                      disabled={busy}
+                      onClick={() => {
+                        if (window.confirm("Remove this preparation item?")) {
+                          act({ action: "delete_prep", id: p.id });
+                        }
+                      }}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <Blank>No preparation checklist items yet.</Blank>
+          )}
+        </Panel>
+      )}
     </>
   );
 }
+
 export function Finance({ s, edit, act, busy }) {
-  const [period, setPeriod] = useState(s.today.slice(0, 7)),
-    [status, setStatus] = useState("");
+  const [period, setPeriod] = useState(s.today.slice(0, 7));
+  const [status, setStatus] = useState("");
   const periodRows = s.payments.filter(
-      (p) => !period || p.date.slice(0, 7) === period,
-    ),
-    pays = periodRows.filter((p) => !status || p.status === status);
-  const verified = periodRows.filter((p) => p.status === "Verified"),
-    sum = (fn) => verified.filter(fn).reduce((a, p) => a + p.amount / 100, 0),
-    gross = sum((p) => p.category !== "Refund"),
-    refund = sum((p) => p.category === "Refund");
+    (p) => !period || p.date.slice(0, 7) === period,
+  );
+  const pays = periodRows.filter((p) => !status || p.status === status);
+  const verified = periodRows.filter((p) => p.status === "Verified");
+  const sum = (fn) => verified.filter(fn).reduce((a, p) => a + p.amount / 100, 0);
+  const gross = sum((p) => p.category !== "Refund");
+  const refund = sum((p) => p.category === "Refund");
   const name = (id) => s.members.find((p) => p.id === id)?.name || "Member";
+
   return (
     <>
       <div className="filters standalone">
@@ -918,25 +1139,63 @@ export function Finance({ s, edit, act, busy }) {
             dayLabel(p.date),
             p.category,
             money(p.amount / 100),
-            <Badge>{p.status}</Badge>,
+            <Badge key="b">{p.status}</Badge>,
             p.status === "Pending" ? (
-              <div className="actions">
-                {["Verified", "Rejected"].map((status) => (
+              <div className="actions" key="a">
+                <button
+                  disabled={busy}
+                  onClick={() => edit("edit_payment", p)}
+                >
+                  Edit
+                </button>
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    act({
+                      action: "review",
+                      id: p.id,
+                      status: "Verified",
+                      person: p.person,
+                    })
+                  }
+                >
+                  Verify
+                </button>
+                {p.category === "Refund" && (
                   <button
                     disabled={busy}
-                    key={status}
-                    onClick={() =>
-                      act({
-                        action: "review",
-                        id: p.id,
-                        status,
-                        person: p.person,
-                      })
-                    }
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          "Verify refund and cancel this member's membership?",
+                        )
+                      ) {
+                        act({
+                          action: "review",
+                          id: p.id,
+                          status: "Verified",
+                          person: p.person,
+                          cancelMembership: true,
+                        });
+                      }
+                    }}
                   >
-                    {status === "Verified" ? "Verify" : "Reject"}
+                    Verify &amp; Cancel
                   </button>
-                ))}
+                )}
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    act({
+                      action: "review",
+                      id: p.id,
+                      status: "Rejected",
+                      person: p.person,
+                    })
+                  }
+                >
+                  Reject
+                </button>
               </div>
             ) : (
               "—"
@@ -957,6 +1216,7 @@ export function Finance({ s, edit, act, busy }) {
     </>
   );
 }
+
 export function Preferences({ s, edit, act, busy, tab }) {
   if (tab === "Access")
     return (
@@ -975,21 +1235,36 @@ export function Preferences({ s, edit, act, busy, tab }) {
             </>,
             roles[p.role],
             p.claimed ? "Accepted" : "Awaiting sign-in",
-            <Badge>{p.enabled ? "Active" : "Disabled"}</Badge>,
+            <Badge key="b">{p.enabled ? "Active" : "Disabled"}</Badge>,
             p.role !== "founder" && (
-              <button
-                disabled={busy}
-                onClick={() =>
-                  act({ action: "access", person: p.id, enabled: !p.enabled })
-                }
-              >
-                {p.enabled ? "Disable" : "Restore"}
-              </button>
+              <div className="actions" key="a">
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    act({ action: "access", person: p.id, enabled: !p.enabled })
+                  }
+                >
+                  {p.enabled ? "Disable" : "Restore"}
+                </button>
+                {!p.claimed && (
+                  <button
+                    disabled={busy}
+                    onClick={() => {
+                      if (window.confirm(`Remove unclaimed invite for ${p.name}?`)) {
+                        act({ action: "delete_invite", person: p.id });
+                      }
+                    }}
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
             ),
           ])}
         />
       </Panel>
     );
+
   if (tab === "Audit log")
     return (
       <Panel title="Recent changes">
@@ -1007,6 +1282,7 @@ export function Preferences({ s, edit, act, busy, tab }) {
         />
       </Panel>
     );
+
   if (tab === "Settings")
     return (
       <Panel
@@ -1032,6 +1308,7 @@ export function Preferences({ s, edit, act, busy, tab }) {
         </div>
       </Panel>
     );
+
   if (tab === "Leaderboard")
     return (
       <Panel title="Cohort leaderboard">
@@ -1048,25 +1325,33 @@ export function Preferences({ s, edit, act, busy, tab }) {
         />
       </Panel>
     );
-  if (tab === "My progress")
+
+  if (tab === "My progress") {
+    const stats = s.stats || {
+      completed: 0,
+      rate: 0,
+      longest: 0,
+      xp: 0,
+      days: [],
+    };
     return (
       <>
         <Stats
           items={[
-            ["Days complete", s.stats.completed + "/28", CalendarCheck],
-            ["Required tasks", s.stats.rate + "%", Check],
-            ["Longest streak", dayCount(s.stats.longest), Activity],
-            ["Total XP", s.stats.xp, Trophy],
+            ["Days complete", stats.completed + "/28", CalendarCheck],
+            ["Required tasks", stats.rate + "%", Check],
+            ["Longest streak", dayCount(stats.longest), Activity],
+            ["Total XP", stats.xp, Trophy],
           ]}
         />
         <Panel title="Weekly progress">
           <div className="list">
             {s.weeks.map((w, i) => {
-              const ds = s.stats.days.slice(i * 7, i * 7 + 7),
-                n = ds.reduce((s, d) => s + d.checked, 0),
-                total = ds.reduce((s, d) => s + d.required, 0);
+              const ds = (stats.days || []).slice(i * 7, i * 7 + 7);
+              const n = ds.reduce((sum, d) => sum + d.checked, 0);
+              const total = ds.reduce((sum, d) => sum + d.required, 0);
               return (
-                <div className="progress-row" key={i}>
+                <div className="progress-row" key={w.id || i}>
                   <div>
                     <strong>{w.theme}</strong>
                     <small>
@@ -1081,6 +1366,8 @@ export function Preferences({ s, edit, act, busy, tab }) {
         </Panel>
       </>
     );
+  }
+
   return (
     <>
       <Panel
@@ -1090,7 +1377,7 @@ export function Preferences({ s, edit, act, busy, tab }) {
         <div className="panel-body">
           <h3>{s.user.alias}</h3>
           <p>{s.user.email}</p>
-          <Badge>{s.user.status}</Badge>
+          <Badge>{s.user.effectiveStatus || s.user.status}</Badge>
           <p>
             {s.cohorts[0]?.name} · Expires {dayLabel(s.user.expiry)}
           </p>
@@ -1100,25 +1387,29 @@ export function Preferences({ s, edit, act, busy, tab }) {
         </div>
       </Panel>
       <Panel title="Preparation checklist">
-        <div className="list">
-          {s.prep.map((p) => (
-            <label className="row check-field" key={p.id}>
-              <input
-                type="checkbox"
-                checked={s.completed.includes(p.id)}
-                disabled={busy || !s.eligible}
-                onChange={(e) =>
-                  act({
-                    action: "complete",
-                    task: p.id,
-                    done: e.target.checked,
-                  })
-                }
-              />
-              {p.text}
-            </label>
-          ))}
-        </div>
+        {s.prep.length ? (
+          <div className="list">
+            {s.prep.map((p) => (
+              <label className="row check-field" key={p.id}>
+                <input
+                  type="checkbox"
+                  checked={s.completed.includes(p.id)}
+                  disabled={busy || !s.eligible}
+                  onChange={(e) =>
+                    act({
+                      action: "complete",
+                      task: p.id,
+                      done: e.target.checked,
+                    })
+                  }
+                />
+                {p.text}
+              </label>
+            ))}
+          </div>
+        ) : (
+          <Blank>No preparation items yet.</Blank>
+        )}
       </Panel>
     </>
   );
