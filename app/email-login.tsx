@@ -5,8 +5,10 @@ import { createSupabaseBrowserClient } from "../lib/supabase/client";
 
 export default function EmailLogin({
   supabaseConfigured,
+  initialError = "",
 }: {
   supabaseConfigured: boolean;
+  initialError?: string;
 }) {
   const router = useRouter();
   const [mode, setMode] = useState<"magic" | "password" | "signup">("magic");
@@ -15,7 +17,7 @@ export default function EmailLogin({
   const [fullName, setFullName] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(initialError);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

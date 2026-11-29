@@ -6,11 +6,21 @@ import Workspace from "./workspace";
 
 export const dynamic = "force-dynamic";
 
-export default async function Home() {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ auth_error?: string }>;
+}) {
   const signOutUrl = authProvider.signOutPath("/");
   if (await authProvider.resolveIdentity()) {
     return <Workspace signOutUrl={signOutUrl} />;
   }
+
+  const params = await searchParams;
+  const authError =
+    params.auth_error === "1"
+      ? "Sign-in link expired or opened in a different browser. Request a new link or sign in with password."
+      : params.auth_error || "";
 
   const devAuth = authProvider.isDevAuthEnabled();
   const supabaseConfigured = authProvider.isSupabaseConfigured();
@@ -41,7 +51,10 @@ export default async function Home() {
           <span className="eyebrow">Community workspace</span>
           <h2>Welcome back.</h2>
           <p>Sign in with the email address on your club invitation.</p>
-          <EmailLogin supabaseConfigured={supabaseConfigured} />
+          <EmailLogin
+            supabaseConfigured={supabaseConfigured}
+            initialError={authError}
+          />
           {devAuth && <DevLogin founderEmail={founderEmail} />}
         </div>
       </section>
