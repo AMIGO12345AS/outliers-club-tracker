@@ -1,0 +1,481 @@
+@media (max-width: 780px) {
+  :root {
+    --ink: #ffffff;
+    --muted: #94a3b8;
+    --line: #232938;
+    --surface: #11141b;
+    --soft: #181c26;
+    background: #060709;
+  }
+  .shell {
+    min-height: 100dvh;
+  }
+  .sidebar,
+  .topbar {
+    display: none;
+  }
+  .phone-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: max(0.65rem, env(safe-area-inset-top)) 1.2rem 0.3rem;
+    gap: 0.75rem;
+  }
+  .phone-head .brand {
+    font-size: 1.02rem;
+    letter-spacing: -0.035em;
+    gap: 0.4rem;
+    font-weight: 650;
+  }
+  .phone-head .brand img {
+    width: 30px;
+    height: 30px;
+  }
+  .phone-head > span {
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+  .profile-shortcut {
+    border: 0;
+    background: none;
+    min-width: 48px;
+    min-height: 48px;
+    padding: 0;
+    justify-content: flex-end;
+  }
+  .profile-shortcut .avatar {
+    width: 2rem;
+    height: 2rem;
+    color: #cbd5e1;
+    background: #181c26;
+    font-size: 0.8rem;
+    letter-spacing: 0.02em;
+  }
+  .phone-content {
+    padding: 1rem 1.15rem calc(6.25rem + env(safe-area-inset-bottom));
+    gap: 1rem;
+  }
+  .phone-content .page-title {
+    align-items: center;
+  }
+  .phone-content .page-title h1 {
+    font-size: clamp(1.95rem, 8vw, 2.65rem);
+    letter-spacing: -0.05em;
+    font-weight: 680;
+    line-height: 1.1;
+  }
+  .phone-content .page-title time {
+    display: block;
+    font-size: 0.87rem;
+    color: var(--muted);
+    margin-bottom: 0.25rem;
+  }
+  .phone-content .page-title p,
+  .phone-content .hero {
+    display: none;
+  }
+  .page-title .icon-button {
+    border: 0;
+    background: none;
+    color: var(--muted);
+    min-width: 48px;
+    min-height: 48px;
+  }
+  .phone-tabs {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 6;
+    display: flex;
+    align-items: stretch;
+    justify-content: space-around;
+    padding: 0.3rem max(0.4rem, env(safe-area-inset-right))
+      max(0.35rem, env(safe-area-inset-bottom))
+      max(0.4rem, env(safe-area-inset-left));
+    background: #0a0c10;
+    border-top: 1px solid #232938;
+  }
+  .phone-tabs > a,
+  .phone-tabs > button {
+    flex: 1;
+    display: flex;
+    min-width: 0;
+    min-height: 52px;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 3px;
+    border: 0;
+    border-radius: 0.4rem;
+    background: transparent;
+    color: #94a3b8;
+    text-decoration: none;
+    font-size: 0.76rem;
+    font-weight: 520;
+    line-height: 1.25;
+    padding: 0.15rem;
+  }
+  .phone-tabs [aria-current="page"],
+  .phone-tabs .selected {
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .phone-tabs [aria-current="page"] svg,
+  .phone-tabs .selected svg {
+    stroke-width: 2.6;
+  }
+  .today-feed {
+    display: grid;
+    gap: 1.55rem;
+  }
+  .field-cover {
+    display: flex;
+    min-height: 13rem;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 1.25rem 1.1rem 0.95rem;
+    border-radius: 1.05rem;
+    overflow: hidden;
+    background-color: #0d2447;
+    background-image:
+      linear-gradient(
+        180deg,
+        rgba(8, 22, 43, 0.56),
+        rgba(8, 22, 43, 0.15) 43%,
+        rgba(6, 7, 9, 0.9)
+      ),
+      url("/ridgeline.jpg");
+    background-size: cover;
+    background-position:
+      center,
+      52% 44%;
+    color: #fff;
+  }
+  .cover-copy > span {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: #f8fafc;
+  }
+  .cover-copy h2 {
+    font-size: clamp(1.9rem, 7.5vw, 2.65rem);
+    font-weight: 650;
+    letter-spacing: -0.05em;
+    margin: 0.3rem 0 0.12rem;
+    max-width: 17ch;
+    line-height: 1.03;
+  }
+  .cover-copy small {
+    color: #cbd5e1;
+    font-size: 0.87rem;
+  }
+  .cover-track > div,
+  .feed-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.6rem;
+  }
+  .cover-track > div {
+    font-size: 0.82rem;
+    color: #e2e8f0;
+  }
+  .cover-track > div strong {
+    font-variant-numeric: tabular-nums;
+    font-weight: 550;
+  }
+  .cover-track progress {
+    border: 0;
+    border-radius: 8px;
+    height: 4px;
+    width: 100%;
+    background: #64748b;
+    display: block;
+    margin-top: 0.55rem;
+    accent-color: var(--accent);
+  }
+  .cover-track progress::-webkit-progress-bar {
+    background: #64748b;
+  }
+  .cover-track progress::-webkit-progress-value {
+    background: var(--accent);
+  }
+  .feed-heading {
+    margin: 0 0 0.7rem;
+  }
+  .feed-heading h2,
+  .panel-head h2 {
+    font-size: 1.15rem;
+    letter-spacing: -0.03em;
+    font-weight: 640;
+  }
+  .feed-heading small {
+    font-variant-numeric: tabular-nums;
+  }
+  .date-strip {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 2px;
+  }
+  .date-strip button {
+    flex-direction: column;
+    gap: 0.16rem;
+    border: 0;
+    background: transparent;
+    padding: 0.45rem 0 0.32rem;
+    min-height: 60px;
+    line-height: 1.2;
+    border-radius: 0.85rem;
+    font-size: 1rem;
+  }
+  .date-strip button b {
+    font-weight: 550;
+  }
+  .date-strip button small {
+    font-size: 0.75rem;
+    line-height: 1.2;
+  }
+  .date-strip i {
+    width: 4px;
+    height: 4px;
+    margin: 4px;
+    border-radius: 100%;
+    background: transparent;
+  }
+  .date-strip .is-today i {
+    background: currentColor;
+  }
+  .date-strip [aria-pressed="true"] {
+    background: var(--action);
+    color: #ffffff;
+  }
+  .date-strip [aria-pressed="true"] small {
+    color: #ffffff;
+  }
+  .activity-list {
+    border-top: 1px solid var(--line);
+  }
+  .activity-entry,
+  .streak-line,
+  .signout-row {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    text-align: left;
+    text-decoration: none;
+  }
+  .activity-entry {
+    justify-content: flex-start;
+    width: 100%;
+    min-height: 76px;
+    padding: 0.75rem 0;
+    background: none;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+  }
+  .activity-entry:disabled {
+    opacity: 1;
+  }
+  .activity-entry strong {
+    display: block;
+    font-size: 1rem;
+    font-weight: 570;
+    letter-spacing: -0.018em;
+    margin-top: 2px;
+    line-height: 1.35;
+  }
+  .activity-entry small {
+    font-size: 0.8125rem;
+    font-weight: 450;
+  }
+  .activity-entry > svg,
+  .streak-line > svg:last-child,
+  .sheet-links button > svg:last-child {
+    margin-left: auto;
+    flex: none;
+    color: var(--muted);
+  }
+  .task-symbol {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.65rem;
+    height: 2.65rem;
+    border-radius: 0.75rem;
+    background: #0d2447;
+    color: #38bdf8;
+  }
+  .task-symbol.finished,
+  .activity-entry .completed-label {
+    color: var(--accent);
+  }
+  .streak-line {
+    background: #11141b;
+    border: 0;
+    padding: 0.85rem 0.9rem;
+    border-radius: 0.8rem;
+    color: #e2e8f0;
+    font-size: 0.95rem;
+    min-height: 52px;
+  }
+  .streak-line > svg:first-child {
+    color: #38bdf8;
+  }
+  .streak-line > span {
+    margin-left: auto;
+    color: var(--muted);
+    font-weight: 450;
+  }
+  .streak-line > svg:last-child {
+    margin-left: 0;
+  }
+  .quiet-state {
+    padding: 0.5rem 0 0.85rem;
+    font-size: 0.92rem;
+  }
+  dialog.phone-sheet,
+  .shell dialog {
+    position: fixed;
+    inset: auto 0 0;
+    margin: 0 auto;
+    width: min(100%, 560px);
+    max-width: 100%;
+    max-height: 90dvh;
+    padding: 1.15rem 1.2rem max(1rem, env(safe-area-inset-bottom));
+    border: 1px solid var(--line);
+    border-bottom: 0;
+    border-radius: 1.15rem 1.15rem 0 0;
+    overscroll-behavior: contain;
+  }
+  .phone-sheet > header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .phone-sheet h2 {
+    font-size: 1.15rem;
+  }
+  .phone-sheet .icon-button {
+    background: var(--soft);
+    border: 0;
+    border-radius: 50%;
+  }
+  .phone-sheet .activity {
+    margin-top: 0.6rem;
+  }
+  .phone-sheet .activity .grow strong {
+    font-size: 1.4rem;
+    letter-spacing: -0.035em;
+    line-height: 1.22;
+  }
+  .phone-sheet .activity .tile {
+    display: none;
+  }
+  .phone-sheet .task-body {
+    padding-left: 0;
+    gap: 1rem;
+  }
+  .phone-sheet .task-body > button {
+    width: 100%;
+    min-height: 48px;
+  }
+  .sheet-account,
+  .sheet-links button,
+  .signout-row {
+    display: flex;
+    gap: 0.7rem;
+    align-items: center;
+  }
+  .sheet-account {
+    color: var(--muted);
+    margin: 0.6rem 0 1rem;
+  }
+  .sheet-links {
+    margin: 1.1rem 0;
+  }
+  .sheet-links h3 {
+    font-size: 0.85rem;
+    color: var(--muted);
+    font-weight: 550;
+    letter-spacing: 0;
+  }
+  .sheet-links button {
+    width: 100%;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    background: none;
+    justify-content: flex-start;
+    padding: 0.65rem 0;
+    min-height: 48px;
+    font-size: 1rem;
+  }
+  .signout-row {
+    min-height: 48px;
+    font-size: 0.94rem;
+    color: #cbd5e1;
+  }
+  .phone-content .tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: var(--soft);
+    border-radius: 0.75rem;
+    padding: 3px;
+    gap: 2px;
+  }
+  .phone-content .tabs button {
+    border: 0;
+    background: none;
+    padding: 0.32rem;
+    font-size: 0.85rem;
+  }
+  .phone-content .tabs [aria-pressed="true"] {
+    background: #1d4ed8;
+    color: #fff;
+  }
+  .phone-content .day {
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+  }
+  .phone-content .day > summary {
+    padding: 0.7rem 0.05rem;
+    min-height: 52px;
+  }
+  .phone-content .day-body {
+    padding-inline: 0;
+  }
+  .phone-content .week-title {
+    background: none;
+    border: 0;
+    padding: 0.5rem 0;
+  }
+  .phone-content .panel {
+    border-radius: 0.8rem;
+  }
+  .toast {
+    bottom: calc(4.7rem + env(safe-area-inset-bottom));
+    max-width: 93%;
+    font-size: 0.9rem;
+  }
+  .login-art .eyebrow,
+  .login-art .fourbars,
+  .login-copy .eyebrow {
+    display: none;
+  }
+  .login-art {
+    min-height: clamp(15rem, 46svh, 27rem);
+  }
+  .login-copy h2 {
+    font-size: 2.15rem;
+  }
+  .login-copy a {
+    min-height: 48px;
+  }
+  .login-panel {
+    align-self: start;
+  }
+}
