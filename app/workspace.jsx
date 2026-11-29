@@ -68,7 +68,9 @@ const subtitles = {
   Profile: "Your membership, preferences and preparation.",
 };
 
-export default function Workspace() {
+export default function Workspace({
+  signOutUrl = "/signout-with-chatgpt?return_to=%2F",
+}) {
   const [s, set] = useState(null);
   const [problem, fail] = useState("");
   const [tab, setTab] = useState("");
@@ -89,8 +91,23 @@ export default function Workspace() {
   }, []);
 
   useEffect(() => {
-    refresh().catch((e) => fail(e.message));
-  }, [refresh]);
+    let cancelled = false;
+    fetch("/api/tracker", { cache: "no-store" })
+      .then(async (r) => {
+        const data = await r.json();
+        if (!r.ok) throw Error(data.error || "Unable to load workspace.");
+        if (!cancelled) {
+          set(data);
+          fail("");
+        }
+      })
+      .catch((e) => {
+        if (!cancelled) fail(e.message);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!notice) return;
@@ -217,7 +234,7 @@ export default function Workspace() {
               <button onClick={() => refresh().catch((e) => fail(e.message))}>
                 Try again
               </button>{" "}
-              <a href="/signout-with-chatgpt?return_to=%2F" target="_top">
+              <a href={signOutUrl} target="_top">
                 Switch account
               </a>
             </>
@@ -278,7 +295,7 @@ export default function Workspace() {
             <small>{roles[role]}</small>
           </div>
           <a
-            href="/signout-with-chatgpt?return_to=%2F"
+            href={signOutUrl}
             target="_top"
             aria-label="Sign out"
           >
@@ -395,7 +412,7 @@ export default function Workspace() {
           {phone && current === "Profile" && (
             <a
               className="signout-row"
-              href="/signout-with-chatgpt?return_to=%2F"
+              href={signOutUrl}
               target="_top"
             >
               <LogOut size={18} />
@@ -405,7 +422,10 @@ export default function Workspace() {
         </div>
       </main>
       {phone && (
-        <PhoneNav {...{ member, current, groups, icons, go }} user={s.user} />
+        <PhoneNav
+          {...{ member, current, groups, icons, go, signOutUrl }}
+          user={s.user}
+        />
       )}
       {spec && (
         <Editor spec={spec} close={() => form(null)} save={save} busy={busy} />

@@ -67,7 +67,16 @@ async function handle(req: Request, write: boolean) {
       return Response.json({ saved: true }, { headers });
     }
 
-    return Response.json(await snapshot(db, who), { headers });
+    const url = new URL(req.url);
+    const options = {
+      memberLimit: url.searchParams.get("memberLimit") ?? undefined,
+      paymentLimit: url.searchParams.get("paymentLimit") ?? undefined,
+      auditLimit: url.searchParams.get("auditLimit") ?? undefined,
+    };
+
+    return Response.json(await snapshot(db, who, undefined, options), {
+      headers,
+    });
   } catch (error) {
     if (!(error instanceof Problem)) {
       console.error(

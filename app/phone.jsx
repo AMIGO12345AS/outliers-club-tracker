@@ -79,7 +79,15 @@ function Sheet({ title, close, children }) {
   );
 }
 
-export function PhoneNav({ member, current, groups, icons, go, user }) {
+export function PhoneNav({
+  member,
+  current,
+  groups,
+  icons,
+  go,
+  user,
+  signOutUrl = "/signout-with-chatgpt?return_to=%2F",
+}) {
   const [more, setMore] = useState(false);
   const tabs = member
     ? [
@@ -161,7 +169,7 @@ export function PhoneNav({ member, current, groups, icons, go, user }) {
           ))}
           <a
             className="signout-row"
-            href="/signout-with-chatgpt?return_to=%2F"
+            href={signOutUrl}
             target="_top"
           >
             <LogOut size={18} />

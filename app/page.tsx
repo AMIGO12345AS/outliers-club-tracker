@@ -1,11 +1,19 @@
+import { env } from "cloudflare:workers";
 import { authProvider } from "../lib/auth/provider";
 import Brand from "./brand";
+import DevLogin from "./dev-login";
 import Workspace from "./workspace";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  if (await authProvider.resolveIdentity()) return <Workspace />;
+  const signOutUrl = authProvider.signOutPath("/");
+  if (await authProvider.resolveIdentity()) {
+    return <Workspace signOutUrl={signOutUrl} />;
+  }
+  const devAuth = authProvider.isDevAuthEnabled();
+  const founderEmail = env.FOUNDER_EMAIL || "founder@outliers.local";
+
   return (
     <main className="login">
       <div className="login-art">
@@ -39,6 +47,7 @@ export default async function Home() {
             Sign in with ChatGPT
           </a>
           <small>Use the email address on your club invitation.</small>
+          {devAuth && <DevLogin founderEmail={founderEmail} />}
         </div>
       </section>
     </main>

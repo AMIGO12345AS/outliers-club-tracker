@@ -59,8 +59,9 @@ export const billingProvider: BillingProvider = {
     }
 
     const afterRecord = await snapshot(db, systemActor, today);
-    const created = (afterRecord.payments || []).find(
-      (p: { external_id?: string; reference?: string }) =>
+    const payments = "payments" in afterRecord ? afterRecord.payments : [];
+    const created = (payments || []).find(
+      (p: { id: string; external_id?: string; reference?: string }) =>
         p.external_id === event.externalId ||
         p.reference === event.reference.trim().toUpperCase(),
     );
