@@ -15,6 +15,8 @@ export default function EmailLogin({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpCode, setOtpCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState(initialError);
@@ -34,14 +36,25 @@ export default function EmailLogin({
       const trimmedEmail = email.trim().toLowerCase();
 
       if (mode === "magic") {
+        if (otpSent && otpCode.trim()) {
+          const { error: verifyError } = await supabase.auth.verifyOtp({
+            email: trimmedEmail,
+            token: otpCode.trim(),
+            type: "email",
+          });
+          if (verifyError) throw verifyError;
+          router.refresh();
+          return;
+        }
         const redirectTo = `${window.location.origin}/auth/callback`;
         const { error: otpError } = await supabase.auth.signInWithOtp({
           email: trimmedEmail,
           options: { emailRedirectTo: redirectTo },
         });
         if (otpError) throw otpError;
+        setOtpSent(true);
         setMessage(
-          "Sign-in link sent! Check your email inbox and click the link to open your workspace.",
+          "Check your email! Open the sign-in link in this same browser, or enter the 6-digit code below.",
         );
       } else if (mode === "password") {
         const { error: signInError } = await supabase.auth.signInWithPassword({
@@ -85,6 +98,8 @@ export default function EmailLogin({
           aria-pressed={mode === "magic"}
           onClick={() => {
             setMode("magic");
+            setOtpSent(false);
+            setOtpCode("");
             setError("");
             setMessage("");
           }}
@@ -141,6 +156,20 @@ export default function EmailLogin({
           />
         </label>
 
+        {mode === "magic" && otpSent && (
+          <label className="field">
+            <span>6-digit email code (optional)</span>
+            <input
+              type="text"
+              inputMode="numeric"
+              value={otpCode}
+              onChange={(e) => setOtpCode(e.target.value)}
+              placeholder="123456"
+              autoComplete="one-time-code"
+            />
+          </label>
+        )}
+
         {mode !== "magic" && (
           <label className="field">
             <span>Password</span>
@@ -166,7 +195,11 @@ export default function EmailLogin({
           {busy
             ? "Please wait…"
             : mode === "magic"
-              ? "Send sign-in link"
+              ? otpSent && otpCode.trim()
+                ? "Verify code & sign in"
+                : otpSent
+                  ? "Resend sign-in link"
+                  : "Send sign-in link"
               : mode === "password"
                 ? "Sign in"
                 : "Create account"}
