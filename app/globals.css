@@ -6,7 +6,7 @@
   --soft: #1a1a1a;
   --ink: #f4f3ee;
   --ink-strong: #ffffff;
-  --muted: #8a8881;
+  --muted: #94a3b8;
   --muted-dim: #5c5a55;
   --line: #222220;
   --line-strong: #32312e;
@@ -198,7 +198,7 @@ small {
 .login-art,
 .hero {
   color: var(--ink-strong);
-  background-color: #111110;
+  background-color: #0e1118;
   background-image:
     linear-gradient(
       180deg,
@@ -411,7 +411,7 @@ small {
 }
 
 .navgroup a.selected {
-  background: #1a1a18;
+  background: #171c27;
   color: var(--ink-strong);
   font-weight: 650;
 }
@@ -476,7 +476,7 @@ small {
 }
 
 .account a:hover {
-  background: #1c1c1a;
+  background: #181d29;
   color: var(--ink-strong);
 }
 
@@ -684,7 +684,7 @@ small {
 .panel-head {
   border-bottom: 1px solid var(--line);
   min-height: 56px;
-  background: #141413;
+  background: #131720;
 }
 
 .panel-body p {
@@ -736,7 +736,7 @@ td strong {
 }
 
 .navrow:hover {
-  background: #1a1a18;
+  background: #171c27;
 }
 
 .grow {
@@ -756,7 +756,7 @@ td strong {
   flex-direction: column;
   align-items: flex-start;
   text-align: left;
-  background: #161615;
+  background: #141822;
   border-color: var(--line);
   padding: 0.95rem 1rem;
   justify-content: flex-start;
@@ -764,7 +764,7 @@ td strong {
 }
 
 .week-grid button:hover {
-  background: #1c1c1a;
+  background: #181d29;
   border-color: var(--accent);
 }
 
@@ -793,7 +793,7 @@ td strong {
 
 .filters {
   border-bottom: 1px solid var(--line);
-  background: #111110;
+  background: #0e1118;
 }
 
 .standalone {
@@ -818,7 +818,7 @@ td strong {
   border-radius: 6px;
   padding: 0 0.7rem;
   flex: 1;
-  background: #0d0d0c;
+  background: #0c0f15;
   transition: border-color 0.14s ease;
 }
 
@@ -844,7 +844,7 @@ select,
 textarea {
   border: 1px solid var(--line-strong);
   border-radius: 6px;
-  background: #0d0d0c;
+  background: #0c0f15;
   color: var(--ink-strong);
   padding: 0.58rem 0.78rem;
   max-width: 100%;
@@ -866,8 +866,8 @@ textarea::placeholder {
 
 select {
   appearance: none;
-  background-color: #141413;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%238a8881' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-color: #131720;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%2394a3b8' stroke-width='1.5'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.75rem center;
   padding-right: 2rem;
@@ -897,7 +897,7 @@ th {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted-dim);
-  background: #141413;
+  background: #131720;
   font-weight: 500;
   white-space: nowrap;
 }
@@ -922,7 +922,7 @@ td small {
   display: inline-flex;
   align-items: center;
   border-radius: 4px;
-  background: #1c1c1a;
+  background: #181d29;
   border: 1px solid var(--line-strong);
   color: var(--muted);
   padding: 0.15rem 0.5rem;
@@ -963,7 +963,7 @@ td small {
 .date-box {
   text-align: center;
   min-width: 44px;
-  background: #181715;
+  background: #131b2b;
   border: 1px solid var(--line-strong);
   border-radius: 6px;
   padding: 0.3rem 0.35rem;
@@ -1007,7 +1007,7 @@ td small {
 }
 
 .day summary:hover {
-  background: #161615;
+  background: #141822;
 }
 
 .day summary::-webkit-details-marker {
@@ -1024,7 +1024,7 @@ td small {
   width: 2.5rem;
   height: 2.5rem;
   border-radius: 6px;
-  background: #181816;
+  background: #151a25;
   border: 1px solid var(--line-strong);
   font-family: var(--mono);
   font-size: 0.82rem;
@@ -1067,7 +1067,7 @@ blockquote {
 .task-body blockquote {
   margin: 0.55rem 0;
   padding: 0.95rem 1.05rem;
-  background: #0e0e0d;
+  background: #0d1017;
   border: 1px solid var(--line);
   border-left: 2px solid var(--accent);
   border-radius: 4px;
@@ -1090,11 +1090,11 @@ blockquote {
   height: 0.4rem;
   border-radius: 99px;
   overflow: hidden;
-  background: #242422;
+  background: #1f2533;
 }
 
 progress::-webkit-progress-bar {
-  background: #242422;
+  background: #1f2533;
 }
 
 progress::-webkit-progress-value {
@@ -1130,7 +1130,7 @@ progress::-webkit-progress-value {
   left: 50%;
   transform: translateX(-50%);
   padding: 0.72rem 1rem;
-  background: #1a1a18;
+  background: #171c27;
   border: 1px solid var(--line-strong);
   color: var(--ink-strong);
   border-radius: 6px;
@@ -1181,7 +1181,7 @@ dialog p {
   gap: 0.35rem;
   font-size: 0.82rem;
   font-weight: 600;
-  color: #cfcdc5;
+  color: #cbd5e1;
 }
 
 .check-field {
@@ -1189,7 +1189,7 @@ dialog p {
   align-items: center;
   gap: 0.6rem;
   font-size: 0.86rem;
-  color: #cfcdc5;
+  color: #cbd5e1;
 }
 
 .check-field input {
