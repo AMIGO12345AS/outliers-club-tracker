@@ -867,7 +867,9 @@ export function Programme({ s, week, setWeek, edit, act, busy }) {
   const staff = s.user.role !== "member";
   const w = s.weeks[week - 1];
   const [unlockCohort, setUnlockCohort] = useState(s.cohorts[0]?.id || "");
-  const activeCohortId = unlockCohort || s.cohorts[0]?.id || "";
+  const activeCohortId = s.cohorts.some((c) => c.id === unlockCohort)
+    ? unlockCohort
+    : s.cohorts[0]?.id || "";
   const activeUnlocks = s.cohortUnlocks?.[activeCohortId] || {};
 
   if (!w) {
