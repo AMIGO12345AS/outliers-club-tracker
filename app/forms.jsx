@@ -396,7 +396,7 @@ export function Editor({ spec, close, save, busy }) {
                   aria-label={f.label}
                   value={values[f.name]}
                   onChange={(e) => change(f.name, e.target.value)}
-                  required
+                  required={!f.optional}
                 >
                   {f.items.map(([v, l]) => (
                     <option key={v} value={v}>
