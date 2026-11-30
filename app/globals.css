@@ -14,10 +14,10 @@
   --action-ink: #0a0a0a;
   --action-hover: #ffffff;
   --accent: #c8a97e;
-  --accent-soft: rgba(200, 169, 126, 0.12);
+  --accent-soft: rgba(56, 189, 248, 0.12);
   --good-bg: rgba(74, 158, 114, 0.12);
   --good-ink: #72c496;
-  --amber-bg: rgba(200, 169, 126, 0.14);
+  --amber-bg: rgba(56, 189, 248, 0.14);
   --amber-ink: #d9bc92;
   --danger-bg: rgba(196, 82, 74, 0.14);
   --danger-ink: #e58e87;
@@ -935,13 +935,13 @@ td small {
 
 .badge.good {
   background: var(--good-bg);
-  border-color: rgba(114, 196, 150, 0.25);
+  border-color: rgba(52, 211, 153, 0.25);
   color: var(--good-ink);
 }
 
 .badge.amber {
   background: var(--amber-bg);
-  border-color: rgba(200, 169, 126, 0.3);
+  border-color: rgba(56, 189, 248, 0.3);
   color: var(--amber-ink);
 }
 
@@ -1108,7 +1108,7 @@ progress::-webkit-progress-value {
   padding: 0.75rem 0.9rem;
   border-radius: 6px;
   background: var(--accent-soft);
-  border: 1px solid rgba(200, 169, 126, 0.28);
+  border: 1px solid rgba(56, 189, 248, 0.28);
   color: var(--ink);
   font-size: 0.84rem;
   line-height: 1.45;
