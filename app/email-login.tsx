@@ -35,6 +35,23 @@ export default function EmailLogin({
       const supabase = createSupabaseBrowserClient();
       const trimmedEmail = email.trim().toLowerCase();
 
+      // Verify invite-only access on the server BEFORE sending any email or creating an auth user.
+      const inviteRes = await fetch("/api/auth/check-invite", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: trimmedEmail }),
+      });
+      const inviteData = (await inviteRes.json()) as {
+        allowed?: boolean;
+        error?: string;
+      };
+      if (!inviteRes.ok || !inviteData.allowed) {
+        throw new Error(
+          inviteData.error ||
+            "This email has no active invitation. Ask the club founder to invite you first.",
+        );
+      }
+
       if (mode === "magic") {
         if (otpSent && otpCode.trim()) {
           const { error: verifyError } = await supabase.auth.verifyOtp({
