@@ -4,6 +4,16 @@ import { createSupabaseServerClient } from "../../../lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
+function friendlyAuthError(raw: string): string {
+  if (/code verifier|code challenge/i.test(raw)) {
+    return "This sign-in link was superseded by a newer link or opened in a different browser. Open the newest email in the same browser, enter the 6-digit code, or sign in with Password.";
+  }
+  if (/expired|invalid/i.test(raw)) {
+    return "This sign-in link has expired or was already used. Request a fresh one.";
+  }
+  return raw;
+}
+
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
@@ -17,7 +27,7 @@ export async function GET(request: Request) {
   if (errorDescription) {
     console.error("Supabase auth callback error param:", errorDescription);
     return NextResponse.redirect(
-      `${origin}/?auth_error=${encodeURIComponent(errorDescription)}`,
+      `${origin}/?auth_error=${encodeURIComponent(friendlyAuthError(errorDescription))}`,
     );
   }
 
@@ -28,17 +38,7 @@ export async function GET(request: Request) {
     );
   }
 
-  if (code) {
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) {
-      return NextResponse.redirect(`${origin}${safeNext}`);
-    }
-    console.error("Supabase exchangeCodeForSession failed:", error.message);
-    return NextResponse.redirect(
-      `${origin}/?auth_error=${encodeURIComponent(error.message)}`,
-    );
-  }
-
+  // Prefer token_hash OTP verification (works across any browser/device/incognito without PKCE).
   if (tokenHash && type) {
     const { error } = await supabase.auth.verifyOtp({
       token_hash: tokenHash,
@@ -49,7 +49,18 @@ export async function GET(request: Request) {
     }
     console.error("Supabase verifyOtp failed:", error.message);
     return NextResponse.redirect(
-      `${origin}/?auth_error=${encodeURIComponent(error.message)}`,
+      `${origin}/?auth_error=${encodeURIComponent(friendlyAuthError(error.message))}`,
+    );
+  }
+
+  if (code) {
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    if (!error) {
+      return NextResponse.redirect(`${origin}${safeNext}`);
+    }
+    console.error("Supabase exchangeCodeForSession failed:", error.message);
+    return NextResponse.redirect(
+      `${origin}/?auth_error=${encodeURIComponent(friendlyAuthError(error.message))}`,
     );
   }
 
