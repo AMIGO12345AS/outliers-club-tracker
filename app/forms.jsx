@@ -223,7 +223,17 @@ export function formFor(kind, s, row = {}) {
         base: { id: row.id },
         fields: [field("text", "Checklist item", row.text || "")],
       };
-    case "payment":
+    case "payment": {
+      const verifiedPayments = (s.payments || [])
+        .filter((p) => p.status === "Verified" && p.category !== "Refund")
+        .map((p) => {
+          const memberName =
+            s.members?.find((m) => m.id === p.person)?.name || "Member";
+          return [
+            p.id,
+            `${memberName} · ${p.reference} (₹${(p.amount / 100).toFixed(2)})`,
+          ];
+        });
       return {
         title: "Record payment",
         action: "payment",
@@ -238,10 +248,28 @@ export function formFor(kind, s, row = {}) {
           field("reference", "Unique transaction reference"),
           choice("method", "Payment method", options(paymentMethods), "UPI"),
           field("date", "Payment date", s.today, "date", { max: s.today }),
+          ...(verifiedPayments.length
+            ? [
+                {
+                  ...choice(
+                    "refundOf",
+                    "Original payment (only if Refund)",
+                    [["", "None / Not linked"], ...verifiedPayments],
+                    "",
+                  ),
+                  optional: true,
+                },
+              ]
+            : []),
         ],
-        convert: (v) => ({ ...v, amount: Math.round(Number(v.amount) * 100) }),
+        convert: (v) => ({
+          ...v,
+          amount: Math.round(Number(v.amount) * 100),
+          refundOf: v.category === "Refund" && v.refundOf ? v.refundOf : undefined,
+        }),
         save: "Record for review",
       };
+    }
     case "edit_payment":
       return {
         title: "Edit pending payment",
