@@ -485,7 +485,7 @@ function NextTask({ s, go }) {
     : null;
 
   return (
-    <div className="panel-body next-task">
+    <div className="panel-body next-task next-task-editorial">
       <div className="next-task-meta">
         <span className="next-pill">
           {d ? `Day ${String(d.number).padStart(2, "0")}` : "Up to date"}
@@ -495,10 +495,12 @@ function NextTask({ s, go }) {
           <span className="next-time">{nextItem.estimatedTime}</span>
         )}
       </div>
-      <h3>{dayTitle || "You’re all caught up."}</h3>
-      <p className="next-sub">
+      <h3 className="next-title-single">
+        {dayTitle || "You’re all caught up."}
+      </h3>
+      <p className="next-sub next-sub-single">
         {d
-          ? `${remaining} required ${remaining === 1 ? "activity" : "activities"} remaining${preview ? ` — ${preview}` : ""}`
+          ? `${remaining} required ${remaining === 1 ? "activity" : "activities"} remaining${preview ? ` · ${preview}` : ""}`
           : "Check your programme calendar for the next release."}
       </p>
       <div className="next-task-foot">
