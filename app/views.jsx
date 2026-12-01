@@ -1470,29 +1470,47 @@ export function Preferences({ s, edit, act, busy, tab }) {
       <Panel
         title="Cohort leaderboard"
         action={
-          <button
-            className={s.user.opted ? "" : "primary"}
-            disabled={busy}
-            onClick={() =>
-              act({
-                action: "profile",
-                alias: s.user.alias || s.user.name,
-                opted: !s.user.opted,
-              })
-            }
-          >
-            {s.user.opted ? "Leave leaderboard" : "Join leaderboard"}
-          </button>
+          s.user.opted ? (
+            <button
+              disabled={busy}
+              onClick={() =>
+                act({
+                  action: "profile",
+                  alias: s.user.alias || s.user.name,
+                  opted: false,
+                })
+              }
+            >
+              Leave leaderboard
+            </button>
+          ) : null
         }
       >
         {!s.user.opted && (
-          <div className="row" style={{ marginBottom: "0.75rem" }}>
-            <div>
-              <strong>Join your cohort leaderboard</strong>
-              <small>
-                Share your display name ({s.user.alias || s.user.name}), XP, and
-                completed days with your cohort.
-              </small>
+          <div
+            className="panel-body"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "1rem",
+              flexWrap: "wrap",
+              borderBottom: s.leaderboard.length
+                ? "1px solid var(--line)"
+                : "none",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+              <Trophy size={18} style={{ color: "var(--muted)", flexShrink: 0 }} />
+              <div>
+                <strong style={{ display: "block", fontSize: "0.92rem" }}>
+                  Join your cohort leaderboard
+                </strong>
+                <small style={{ color: "var(--muted)" }}>
+                  Share your display name ({s.user.alias || s.user.name}), XP, and
+                  completed days with your cohort.
+                </small>
+              </div>
             </div>
             <button
               className="primary"
@@ -1509,17 +1527,19 @@ export function Preferences({ s, edit, act, busy, tab }) {
             </button>
           </div>
         )}
-        <DataTable
-          columns={["Rank", "Display name", "XP", "Days complete"]}
-          rows={s.leaderboard.map((x, i) => [
-            i,
-            1 + s.leaderboard.filter((p) => p.xp > x.xp).length,
-            x.name,
-            x.xp,
-            x.days,
-          ])}
-          empty="No members have opted in yet. Click Join leaderboard above to appear here."
-        />
+        {(s.leaderboard.length > 0 || s.user.opted) && (
+          <DataTable
+            columns={["Rank", "Display name", "XP", "Days complete"]}
+            rows={s.leaderboard.map((x, i) => [
+              i,
+              1 + s.leaderboard.filter((p) => p.xp > x.xp).length,
+              x.name,
+              x.xp,
+              x.days,
+            ])}
+            empty="No other members have opted in yet."
+          />
+        )}
       </Panel>
     );
 
