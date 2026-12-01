@@ -199,7 +199,12 @@ export default function Workspace({
         throw Error(result.error || "Save failed.");
       }
       try {
-        await refresh();
+        if (result.snapshot) {
+          set(result.snapshot);
+          fail("");
+        } else {
+          await refresh();
+        }
       } catch {
         fail("Your change was saved. Reload to see the latest records.");
         set(null);
@@ -225,18 +230,41 @@ export default function Workspace({
   if (!s)
     return (
       <main className="state-screen">
-        <Brand />
-        <div className="state-card">
+        <div className="state-card splash-card">
+          <div className="splash-brand">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/outliers-emblem.png"
+              alt="Outliers Club"
+              width="52"
+              height="52"
+              className="splash-logo"
+            />
+            <span className="eyebrow">Outliers Club</span>
+          </div>
           <h1>{problem ? "Workspace access" : "Opening your workspace…"}</h1>
+          {!problem && (
+            <>
+              <p className="splash-sub">Brotherhood · Growth · Adventure</p>
+              <div className="splash-bar" aria-hidden="true">
+                <span />
+              </div>
+            </>
+          )}
           {problem && (
             <>
               <p role="alert">{problem}</p>
-              <button onClick={() => refresh().catch((e) => fail(e.message))}>
-                Try again
-              </button>{" "}
-              <a href={signOutUrl} target="_top">
-                Switch account
-              </a>
+              <div className="splash-actions">
+                <button
+                  className="primary"
+                  onClick={() => refresh().catch((e) => fail(e.message))}
+                >
+                  Try again
+                </button>
+                <a className="button" href={signOutUrl} target="_top">
+                  Switch account
+                </a>
+              </div>
             </>
           )}
         </div>

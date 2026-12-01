@@ -1208,16 +1208,76 @@ dialog p {
 .state-screen {
   min-height: 100svh;
   background: var(--bg);
-  padding: 2rem;
+  padding: 1.5rem;
+  display: grid;
+  place-items: center;
 }
 
 .state-card {
-  max-width: 34rem;
-  margin: 14vh auto;
+  width: 100%;
+  max-width: 28rem;
   background: var(--surface);
   border: 1px solid var(--line-strong);
   padding: 2rem;
-  border-radius: 8px;
+  border-radius: 10px;
+}
+
+.splash-card {
+  text-align: center;
+}
+
+.splash-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+}
+
+.splash-logo {
+  border-radius: 12px;
+  border: 1px solid var(--line-strong);
+  background: #0d1017;
+  padding: 4px;
+}
+
+.splash-sub {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin: 0.5rem 0 1.25rem;
+}
+
+.splash-bar {
+  height: 3px;
+  width: 100%;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.splash-bar span {
+  display: block;
+  height: 100%;
+  width: 42%;
+  border-radius: 999px;
+  background: var(--accent, #3b82f6);
+  animation: splashSlide 1.15s ease-in-out infinite;
+}
+
+@keyframes splashSlide {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(250%);
+  }
+}
+
+.splash-actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
 }
 
 .state-card h1 {

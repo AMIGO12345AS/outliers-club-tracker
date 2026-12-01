@@ -60,7 +60,10 @@ async function handle(req: Request, write: boolean) {
         throw new Problem("Invalid JSON.", 400);
       }
       await mutate(db, who, data);
-      return Response.json({ saved: true }, { headers });
+      return Response.json(
+        { saved: true, snapshot: await snapshot(db, who) },
+        { headers },
+      );
     }
 
     const url = new URL(req.url);
