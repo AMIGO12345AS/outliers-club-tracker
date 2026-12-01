@@ -230,44 +230,61 @@ export default function Workspace({
   if (!s)
     return (
       <main className="state-screen">
-        <div className="state-card splash-card">
-          <div className="splash-brand">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/outliers-emblem.png"
-              alt="Outliers Club"
-              width="52"
-              height="52"
-              className="splash-logo"
-            />
-            <span className="eyebrow">Outliers Club</span>
+        {problem ? (
+          <div className="state-card splash-card">
+            <div className="splash-brand">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/outliers-emblem.png"
+                alt="Outliers Club"
+                width="48"
+                height="48"
+                className="splash-logo"
+              />
+              <span className="eyebrow">Outliers Club</span>
+            </div>
+            <h1>Workspace access</h1>
+            <p role="alert">{problem}</p>
+            <div className="splash-actions">
+              <button
+                className="primary"
+                onClick={() => refresh().catch((e) => fail(e.message))}
+              >
+                Try again
+              </button>
+              <a className="button" href={signOutUrl} target="_top">
+                Switch account
+              </a>
+            </div>
           </div>
-          <h1>{problem ? "Workspace access" : "Opening your workspace…"}</h1>
-          {!problem && (
-            <>
-              <p className="splash-sub">Brotherhood · Growth · Adventure</p>
-              <div className="splash-bar" aria-hidden="true">
-                <span />
+        ) : (
+          <div className="splash-modern" role="status" aria-live="polite">
+            <div className="splash-glow" aria-hidden="true" />
+            <div className="splash-orb">
+              <span className="splash-ring" aria-hidden="true" />
+              <div className="splash-emblem">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/outliers-emblem.png"
+                  alt="Outliers Club"
+                  width="46"
+                  height="46"
+                  fetchPriority="high"
+                />
               </div>
-            </>
-          )}
-          {problem && (
-            <>
-              <p role="alert">{problem}</p>
-              <div className="splash-actions">
-                <button
-                  className="primary"
-                  onClick={() => refresh().catch((e) => fail(e.message))}
-                >
-                  Try again
-                </button>
-                <a className="button" href={signOutUrl} target="_top">
-                  Switch account
-                </a>
-              </div>
-            </>
-          )}
-        </div>
+            </div>
+            <span className="splash-wordmark">OUTLIERS CLUB</span>
+            <h1 className="splash-heading">Opening your workspace</h1>
+            <p className="splash-tagline">
+              Syncing cohort schedule &amp; progress
+              <span className="splash-dots" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
+            </p>
+          </div>
+        )}
       </main>
     );
 
