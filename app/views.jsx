@@ -469,21 +469,44 @@ function NextTask({ s, go }) {
       </Blank>
     );
   const days = s.stats?.days || [];
-  const d = days.find((d) => d.open && d.required > d.checked);
+  const d = days.find((x) => x.open && x.required > x.checked);
   const dayTitle = d ? s.days?.[d.number - 1]?.title || "Day " + d.number : null;
+  const remaining = d ? d.required - d.checked : 0;
+  const nextItem = d
+    ? (s.tasks || []).find(
+        (t) =>
+          t.dayNumber === d.number &&
+          t.status === "Published" &&
+          !s.completed.includes(t.id),
+      )
+    : null;
+  const preview = nextItem?.instructions
+    ? nextItem.instructions.split("\n")[0].slice(0, 120)
+    : null;
+
   return (
-    <div className="panel-body">
-      <h3>{dayTitle || "You’re up to date."}</h3>
-      <p>
+    <div className="panel-body next-task">
+      <div className="next-task-meta">
+        <span className="next-pill">
+          {d ? `Day ${String(d.number).padStart(2, "0")}` : "Up to date"}
+        </span>
+        {nextItem?.type && <Badge>{nextItem.type}</Badge>}
+        {nextItem?.estimatedTime && (
+          <span className="next-time">{nextItem.estimatedTime}</span>
+        )}
+      </div>
+      <h3>{dayTitle || "You’re all caught up."}</h3>
+      <p className="next-sub">
         {d
-          ? "Day " +
-            d.number +
-            " · " +
-            (d.required - d.checked) +
-            " required activities remaining"
+          ? `${remaining} required ${remaining === 1 ? "activity" : "activities"} remaining${preview ? ` — ${preview}` : ""}`
           : "Check your programme calendar for the next release."}
       </p>
-      <button onClick={() => go("Programme")}>Open programme</button>
+      <div className="next-task-foot">
+        <button className="primary" onClick={() => go("Programme")}>
+          {d ? `Open Day ${d.number}` : "View programme"}
+          <ChevronRight size={15} />
+        </button>
+      </div>
     </div>
   );
 }
