@@ -3,13 +3,17 @@
 import { useState } from "react";
 import {
   BookOpen,
+  ChevronLeft,
+  ChevronRight,
   Code2,
+  Copy,
   Eye,
   Film,
   Image as ImageIcon,
   Layers,
   Pencil,
   Plus,
+  Send,
   Sparkles,
   Unlock,
 } from "lucide-react";
@@ -46,6 +50,33 @@ export function CurriculumStudio({
     ? s.tasks.filter((t) => t.dayNumber === activeDay.dayNumber)
     : [];
 
+  function jumpToDay(dayNum) {
+    const clamped = Math.min(Math.max(1, dayNum), totalDays);
+    const targetDay = s.days.find((d) => d.dayNumber === clamped);
+    if (!targetDay) return;
+    if (targetDay.weekNumber !== safeWeek) setWeek(targetDay.weekNumber);
+    setSelectedDayNum(clamped);
+  }
+
+  function togglePublish(t) {
+    const nextStatus = t.status === "Published" ? "Draft" : "Published";
+    act({
+      action: "task",
+      id: t.id,
+      title: t.title,
+      type: t.type,
+      instructions: t.instructions,
+      estimatedTime: t.estimatedTime,
+      dayNumber: t.dayNumber,
+      isMandatory: t.isMandatory,
+      status: nextStatus,
+      videoUrl: t.videoUrl || "",
+      imageUrl: t.imageUrl || "",
+      embedHtml: t.embedHtml || "",
+      customXP: t.customXP ?? null,
+    });
+  }
+
   if (!w) {
     return (
       <section className="panel">
@@ -70,7 +101,9 @@ export function CurriculumStudio({
         <div>
           <span className="eyebrow">
             {totalDays} days · {s.weeks.length}{" "}
-            {s.weeks.length === 1 ? "week" : "weeks"}
+            {s.weeks.length === 1 ? "week" : "weeks"} ·{" "}
+            {s.tasks.filter((t) => t.status === "Published").length} published
+            activities
           </span>
           <h2>{s.programmeName || "Club programme"}</h2>
         </div>
@@ -105,21 +138,28 @@ export function CurriculumStudio({
       </div>
 
       <div className="tabs" aria-label="Programme week">
-        {s.weeks.map((wk, i) => (
-          <button
-            type="button"
-            aria-pressed={safeWeek === i + 1}
-            onClick={() => {
-              const nextWeek = i + 1;
-              setWeek(nextWeek);
-              const firstDay = s.days.find((d) => d.weekNumber === nextWeek);
-              if (firstDay) setSelectedDayNum(firstDay.dayNumber);
-            }}
-            key={wk.id}
-          >
-            Week {i + 1}
-          </button>
-        ))}
+        {s.weeks.map((wk, i) => {
+          const wkTasks = s.tasks.filter(
+            (t) =>
+              t.dayNumber >= wk.daysRange[0] && t.dayNumber <= wk.daysRange[1],
+          );
+          return (
+            <button
+              type="button"
+              aria-pressed={safeWeek === i + 1}
+              onClick={() => {
+                const nextWeek = i + 1;
+                setWeek(nextWeek);
+                const firstDay = s.days.find((d) => d.weekNumber === nextWeek);
+                if (firstDay) setSelectedDayNum(firstDay.dayNumber);
+              }}
+              key={wk.id}
+            >
+              Week {i + 1}
+              <span className="tab-count">{wkTasks.length}</span>
+            </button>
+          );
+        })}
       </div>
 
       <div className="studio-grid">
@@ -131,8 +171,12 @@ export function CurriculumStudio({
           </div>
           <div className="studio-day-list">
             {weekDays.map((d) => {
-              const count = s.tasks.filter(
-                (t) => t.dayNumber === d.dayNumber,
+              const dTasks = s.tasks.filter((t) => t.dayNumber === d.dayNumber);
+              const publishedCount = dTasks.filter(
+                (t) => t.status === "Published",
+              ).length;
+              const draftCount = dTasks.filter(
+                (t) => t.status === "Draft",
               ).length;
               const isSelected = activeDay?.dayNumber === d.dayNumber;
               const isUnlocked = Boolean(activeUnlocks[d.dayNumber]);
@@ -151,7 +195,9 @@ export function CurriculumStudio({
                   <span className="grow">
                     <strong>{d.title}</strong>
                     <small>
-                      {count} {count === 1 ? "activity" : "activities"}
+                      {dTasks.length === 0
+                        ? "Empty"
+                        : `${publishedCount} live${draftCount ? ` · ${draftCount} draft` : ""}`}
                       {isUnlocked ? " · Early unlock" : ""}
                     </small>
                   </span>
@@ -169,18 +215,37 @@ export function CurriculumStudio({
                 <div>
                   <span className="eyebrow">
                     Week {safeWeek} · Day{" "}
-                    {String(activeDay.dayNumber).padStart(2, "0")}
+                    {String(activeDay.dayNumber).padStart(2, "0")} of{" "}
+                    {totalDays}
                   </span>
                   <h2>{activeDay.title}</h2>
                 </div>
                 <div className="actions">
                   <button
                     type="button"
+                    className="icon-button"
+                    aria-label="Previous day"
+                    disabled={activeDay.dayNumber <= 1}
+                    onClick={() => jumpToDay(activeDay.dayNumber - 1)}
+                  >
+                    <ChevronLeft size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-button"
+                    aria-label="Next day"
+                    disabled={activeDay.dayNumber >= totalDays}
+                    onClick={() => jumpToDay(activeDay.dayNumber + 1)}
+                  >
+                    <ChevronRight size={16} />
+                  </button>
+                  <button
+                    type="button"
                     disabled={busy}
                     onClick={() => edit("day_title", activeDay)}
                   >
                     <Pencil size={14} />
-                    Rename day
+                    Rename
                   </button>
                   <button
                     type="button"
@@ -324,7 +389,32 @@ export function CurriculumStudio({
                                 disabled={busy}
                                 onClick={() => edit("task", t)}
                               >
-                                Edit activity
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => togglePublish(t)}
+                              >
+                                <Send size={13} />
+                                {t.status === "Published"
+                                  ? "Unpublish"
+                                  : "Publish"}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() =>
+                                  edit("task", {
+                                    ...t,
+                                    id: undefined,
+                                    title: t.title + " (copy)",
+                                    status: "Draft",
+                                  })
+                                }
+                              >
+                                <Copy size={13} />
+                                Duplicate
                               </button>
                               <button
                                 type="button"

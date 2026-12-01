@@ -253,7 +253,7 @@ export function EventList({ events, edit, act, busy }) {
   );
 }
 
-export function Overview({ s, go, pickWeek }) {
+export function Overview({ s, go, edit, pickWeek }) {
   const isMember = s.user.role === "member";
   const totalDays = s.totalDays || 28;
   const visible = s.members || [];
@@ -276,8 +276,45 @@ export function Overview({ s, go, pickWeek }) {
                 : `${s.weeks.length}-week (${totalDays}-day) community programme`}
             </p>
             <button onClick={() => go(isMember ? "Programme" : "Curriculum")}>
-              {isMember ? "Open my programme" : "View curriculum"}
+              {isMember ? "Open my programme" : "Open Curriculum Studio"}
               <BookOpen size={16} />
+            </button>
+          </div>
+        </div>
+      )}
+      {!isMember && edit && (
+        <div className="quick-actions" aria-label="Quick create actions">
+          <span className="eyebrow">Quick create</span>
+          <div className="actions">
+            {s.weeks.length > 0 && (
+              <button
+                type="button"
+                className="primary"
+                onClick={() => edit("task", { dayNumber: 1 })}
+              >
+                <Plus size={15} />
+                Add activity
+              </button>
+            )}
+            <button type="button" onClick={() => edit("cohort")}>
+              <Plus size={15} />
+              Create cohort
+            </button>
+            <button
+              type="button"
+              disabled={!s.cohorts.length}
+              onClick={() => edit("invite")}
+            >
+              <Plus size={15} />
+              Invite member
+            </button>
+            <button
+              type="button"
+              disabled={!s.cohorts.length}
+              onClick={() => edit("event")}
+            >
+              <Plus size={15} />
+              Schedule event
             </button>
           </div>
         </div>
@@ -674,43 +711,118 @@ export function Cohorts({ s, edit, act, busy }) {
         title="Programme cohorts"
         action={<Add onClick={() => edit("cohort")}>Create cohort</Add>}
       >
-        <DataTable
-          columns={[
-            "Cohort",
-            "Programme dates",
-            "Members",
-            "Offline break",
-            "",
-          ]}
-          empty={`Create your first cohort and choose when its ${totalDays}-day programme begins.`}
-          rows={s.cohorts.map((c) => {
-            const count = s.members.filter((p) => p.cohort === c.id).length;
-            return [
-              c.id,
-              <strong key="n">{c.name}</strong>,
-              dayLabel(c.start) + " – " + dayLabel(scheduled(c, totalDays)),
-              count,
-              dayCount(c.pause),
-              <div className="actions" key="a">
-                <button disabled={busy} onClick={() => edit("cohort", c)}>
-                  Edit
-                </button>
-                {count === 0 && act && (
-                  <button
-                    disabled={busy}
-                    onClick={() => {
-                      if (window.confirm(`Delete cohort "${c.name}" and its events?`)) {
-                        act({ action: "delete_cohort", id: c.id });
-                      }
-                    }}
-                  >
-                    Delete
-                  </button>
-                )}
-              </div>,
-            ];
-          })}
-        />
+        {!s.cohorts.length ? (
+          <Blank>
+            Create your first cohort and choose when its {totalDays}-day
+            programme begins.
+          </Blank>
+        ) : (
+          <div className="cohort-grid">
+            {s.cohorts.map((c) => {
+              const cohortMembers = s.members.filter((p) => p.cohort === c.id);
+              const count = cohortMembers.length;
+              const activeCount = cohortMembers.filter((p) =>
+                active(p, s.today),
+              ).length;
+              const upcomingEvents = s.events.filter(
+                (e) => e.cohort === c.id && e.date >= s.today,
+              ).length;
+              const endDate = scheduled(c, totalDays);
+              const phase =
+                s.today < c.start
+                  ? { label: "Upcoming", cls: "amber" }
+                  : s.today > endDate
+                    ? { label: "Completed", cls: "" }
+                    : { label: "In progress", cls: "good" };
+              let currentDay = 0;
+              if (s.today >= c.start && s.today <= endDate) {
+                for (let d = 1; d <= totalDays; d++) {
+                  if (scheduled(c, d) <= s.today) currentDay = d;
+                }
+              }
+              const pct = count ? Math.round((activeCount / count) * 100) : 0;
+              return (
+                <article className="cohort-card" key={c.id}>
+                  <div className="cohort-card-head">
+                    <div>
+                      <span className="eyebrow">
+                        {dayLabel(c.start)} – {dayLabel(endDate)}
+                      </span>
+                      <h3>{c.name}</h3>
+                    </div>
+                    <span className={"badge " + phase.cls}>
+                      {phase.label}
+                      {currentDay > 0 ? ` · Day ${currentDay}/${totalDays}` : ""}
+                    </span>
+                  </div>
+                  <div className="cohort-meta">
+                    <span>
+                      <Users size={14} /> {count}{" "}
+                      {count === 1 ? "member" : "members"} ({activeCount}{" "}
+                      active)
+                    </span>
+                    <span>
+                      <CalendarDays size={14} /> {upcomingEvents} upcoming{" "}
+                      {upcomingEvents === 1 ? "event" : "events"}
+                    </span>
+                    <span>
+                      <Clock3 size={14} /> Break: {dayCount(c.pause)}
+                    </span>
+                  </div>
+                  <div className="cohort-bar">
+                    <div>
+                      <small>Active membership</small>
+                      <small>{pct}%</small>
+                    </div>
+                    <progress value={activeCount} max={count || 1} />
+                  </div>
+                  <div className="cohort-card-foot">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => edit("invite", { cohort: c.id })}
+                    >
+                      <Plus size={14} />
+                      Invite
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => edit("event", { cohort: c.id })}
+                    >
+                      <CalendarDays size={14} />
+                      Event
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => edit("cohort", c)}
+                    >
+                      Edit
+                    </button>
+                    {count === 0 && act && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => {
+                          if (
+                            window.confirm(
+                              `Delete cohort "${c.name}" and its events?`,
+                            )
+                          ) {
+                            act({ action: "delete_cohort", id: c.id });
+                          }
+                        }}
+                      >
+                        Delete
+                      </button>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
       </Panel>
       <Panel
         title="Event calendar"

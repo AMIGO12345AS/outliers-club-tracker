@@ -1803,6 +1803,265 @@ dialog p {
   }
 }
 
+/* ── Rich Usability: Tabbed Modals, Dropzone, Presets, Quick Actions & Cohort Cards ── */
+
+.modal-tabs {
+  display: flex;
+  gap: 0.35rem;
+  border-bottom: 1px solid var(--line);
+  margin: 0.9rem 0 0;
+  padding-bottom: 0;
+}
+
+.modal-tabs button {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 0.55rem 0.75rem;
+  margin-bottom: -1px;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.modal-tabs button:hover {
+  background: transparent;
+  color: var(--ink);
+}
+
+.modal-tabs button[aria-selected="true"] {
+  color: var(--ink-strong);
+  border-bottom-color: var(--accent);
+  background: transparent;
+}
+
+.field-row-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.field-row-2.align-end {
+  align-items: end;
+}
+
+.preset-pills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.pill-btn {
+  padding: 0.28rem 0.6rem;
+  font-size: 0.75rem;
+  border-radius: 999px;
+  background: #131720;
+  border: 1px solid var(--line-strong);
+  color: var(--muted);
+}
+
+.pill-btn:hover {
+  color: var(--ink-strong);
+  border-color: var(--accent);
+}
+
+.pill-btn.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.dropzone {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px dashed var(--line-strong);
+  border-radius: 6px;
+  background: #10141d;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.dropzone.dragging {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.dropzone strong {
+  display: block;
+  font-size: 0.84rem;
+  color: var(--ink-strong);
+}
+
+.week-editor-grid {
+  display: grid;
+  gap: 0.65rem;
+  max-height: 44vh;
+  overflow-y: auto;
+  padding-right: 0.25rem;
+}
+
+.week-editor-card {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #0c0f15;
+}
+
+.timeline-preview {
+  display: grid;
+  gap: 0.65rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: #0d121d;
+}
+
+.timeline-preview-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+  color: var(--ink-strong);
+}
+
+.timeline-stops {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 0.65rem;
+}
+
+.timeline-stops strong {
+  display: block;
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  color: var(--accent);
+  margin-top: 0.15rem;
+}
+
+.preview-card {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  background: #0c0f15;
+}
+
+.preview-card-head h3 {
+  font-size: 1.05rem;
+  margin-top: 0.2rem;
+}
+
+.tab-count {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.quick-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.75rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.cohort-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 0.9rem;
+  padding: 1rem 1.25rem;
+}
+
+.cohort-card {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #0d1017;
+  transition: border-color 0.14s ease;
+}
+
+.cohort-card:hover {
+  border-color: var(--line-strong);
+}
+
+.cohort-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.cohort-card-head h3 {
+  font-size: 1.02rem;
+  margin-top: 0.2rem;
+}
+
+.cohort-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.cohort-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.cohort-bar {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.cohort-bar > div {
+  display: flex;
+  justify-content: space-between;
+}
+
+.cohort-bar progress {
+  width: 100%;
+  height: 0.35rem;
+  accent-color: var(--accent);
+  border: 0;
+  border-radius: 99px;
+  overflow: hidden;
+  background: #1f2533;
+}
+
+.cohort-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 620px) {
+  .field-row-2 {
+    grid-template-columns: 1fr;
+  }
+  .cohort-grid {
+    grid-template-columns: 1fr;
+    padding: 0.9rem 1rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     scroll-behavior: auto !important;

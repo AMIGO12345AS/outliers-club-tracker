@@ -1,7 +1,17 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useId, useRef, useState } from "react";
-import { Upload, X } from "lucide-react";
+import {
+  CalendarDays,
+  Code2,
+  Eye,
+  Film,
+  Image as ImageIcon,
+  Layers,
+  Sparkles,
+  Upload,
+  X,
+} from "lucide-react";
 import {
   roles,
   statuses,
@@ -10,6 +20,7 @@ import {
   taskStatuses,
   taskTypes,
   addDays,
+  scheduled,
 } from "../lib/tracker/rules.mjs";
 import { buildSandboxedHtml, parseVideoEmbed } from "../lib/media/embed";
 
@@ -29,6 +40,52 @@ const choice = (name, label, items, value) => ({
 const check = (name, label, value = false) =>
   field(name, label, !!value, "checkbox");
 const options = (xs) => xs.map((x) => [x, x]);
+
+const DURATION_PRESETS = [
+  [14, "14d · 2 wks"],
+  [21, "21d · 3 wks"],
+  [28, "28d · 4 wks"],
+  [45, "45d · 7 wks"],
+  [60, "60d · 9 wks"],
+];
+
+const HTML_SNIPPETS = [
+  [
+    "Callout card",
+    `<div style="padding:14px 16px;border-left:3px solid #38bdf8;background:#101827;border-radius:6px;color:#e2e8f0;font-family:sans-serif;font-size:14px;">
+  <strong style="color:#fff;display:block;margin-bottom:4px;">Key takeaway</strong>
+  Focus on shipping one concrete deliverable before midnight today.
+</div>`,
+  ],
+  [
+    "Quick checklist",
+    `<div style="padding:14px 16px;background:#10131a;border:1px solid #1f2430;border-radius:6px;color:#e2e8f0;font-family:sans-serif;font-size:14px;">
+  <strong style="color:#fff;display:block;margin-bottom:8px;">Before you finish</strong>
+  <label style="display:flex;gap:8px;margin:6px 0;"><input type="checkbox" /> Watch the lesson video</label>
+  <label style="display:flex;gap:8px;margin:6px 0;"><input type="checkbox" /> Post your takeaway in the club</label>
+</div>`,
+  ],
+  [
+    "Action button",
+    `<div style="padding:16px;background:#10131a;border:1px solid #1f2430;border-radius:6px;font-family:sans-serif;display:flex;align-items:center;justify-content:space-between;gap:12px;">
+  <div>
+    <strong style="color:#fff;display:block;font-size:14px;">Worksheet template</strong>
+    <span style="color:#94a3b8;font-size:12px;">Make a copy to complete today's exercise</span>
+  </div>
+  <a href="https://outliersclub.in" target="_blank" rel="noreferrer" style="background:#2563eb;color:#fff;padding:8px 14px;border-radius:6px;text-decoration:none;font-weight:600;font-size:13px;">Open</a>
+</div>`,
+  ],
+];
+
+const shortDate = (d) =>
+  d
+    ? new Date(d + "T12:00:00Z").toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        timeZone: "UTC",
+      })
+    : "—";
 
 async function compressImageToDataUrl(file) {
   const bitmap = await createImageBitmap(file);
@@ -60,7 +117,7 @@ export function formFor(kind, s, row = {}) {
         fields: [
           field("name", "Full name"),
           field("email", "Sign-in email", "", "email"),
-          choice("cohort", "Cohort", cs, cs[0]?.[0]),
+          choice("cohort", "Cohort", cs, row.cohort || cs[0]?.[0]),
         ],
         save: "Create invitation",
         note: "The member can sign in with this email once they have access to the site. Share the site link with them.",
@@ -114,6 +171,8 @@ export function formFor(kind, s, row = {}) {
       return {
         title: row.id ? "Edit cohort" : "Create cohort",
         action: "cohort",
+        cohortTimeline: true,
+        totalDays,
         base: { id: row.id },
         fields: [
           field("name", "Cohort name", row.name),
@@ -130,6 +189,7 @@ export function formFor(kind, s, row = {}) {
           ),
         ],
         numeric: ["pause"],
+        save: row.id ? "Save cohort" : "Create cohort",
       };
     case "event":
       return {
@@ -149,6 +209,7 @@ export function formFor(kind, s, row = {}) {
       return {
         title: s.weeks.length ? "Edit programme" : "Create programme",
         action: "programme",
+        wide: true,
         dynamicWeeks: true,
         existingWeeks: s.weeks || [],
         fields: [
@@ -189,6 +250,8 @@ export function formFor(kind, s, row = {}) {
         title: row.id ? "Edit activity" : "Add activity",
         action: "task",
         wide: true,
+        taskComposer: true,
+        totalDays,
         base: { id: row.id },
         fields: [
           field("title", "Title", row.title),
@@ -204,9 +267,13 @@ export function formFor(kind, s, row = {}) {
           ),
           field("instructions", "Instructions", row.instructions, "textarea"),
           field("estimatedTime", "Duration", row.estimatedTime || "15 min"),
-          field("imageUrl", "Cover image (upload or HTTPS URL)", row.imageUrl || "", "image", {
-            optional: true,
-          }),
+          field(
+            "imageUrl",
+            "Cover image (upload or HTTPS URL)",
+            row.imageUrl || "",
+            "image",
+            { optional: true },
+          ),
           field(
             "videoUrl",
             "Video or resource URL (YouTube, Vimeo, Loom, or HTTPS link)",
@@ -241,6 +308,7 @@ export function formFor(kind, s, row = {}) {
           ),
         ],
         numeric: ["dayNumber"],
+        save: row.id ? "Save activity" : "Create activity",
         convert: (v) => ({
           ...v,
           customXP:
@@ -388,7 +456,9 @@ export function Editor({ spec, close, save, busy }) {
   );
   const [error, setError] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const [showHtmlPreview, setShowHtmlPreview] = useState(false);
+  const [composerTab, setComposerTab] = useState("basics");
 
   useEffect(() => {
     const d = ref.current;
@@ -425,36 +495,6 @@ export function Editor({ spec, close, save, busy }) {
     }
   }
 
-  // Dynamically expand/shrink week fields when programme duration changes.
-  const activeFields = spec.dynamicWeeks
-    ? [
-        spec.fields[0],
-        spec.fields[1],
-        ...Array.from(
-          {
-            length: Math.min(
-              13,
-              Math.max(1, Math.ceil(Number(values.totalDays || 28) / 7)),
-            ),
-          },
-          (_, i) => [
-            field(
-              "week" + (i + 1),
-              "Week " + (i + 1) + " title",
-              spec.existingWeeks?.[i]?.theme || "Week " + (i + 1),
-            ),
-            field(
-              "objective" + (i + 1),
-              "Week " + (i + 1) + " objective",
-              spec.existingWeeks?.[i]?.objective || "",
-              "text",
-              { optional: true },
-            ),
-          ],
-        ).flat(),
-      ]
-    : spec.fields;
-
   async function submit(e) {
     e.preventDefault();
     setError("");
@@ -477,6 +517,236 @@ export function Editor({ spec, close, save, busy }) {
       setError(err.message);
     }
   }
+
+  function renderField(f) {
+    const val = values[f.name] ?? f.value ?? "";
+    const videoEmbed = f.type === "video" ? parseVideoEmbed(val) : null;
+    return (
+      <div
+        key={f.name}
+        className={f.type === "checkbox" ? "check-field" : "field"}
+      >
+        {f.type !== "checkbox" && <label>{f.label}</label>}
+        {f.type === "select" ? (
+          <select
+            aria-label={f.label}
+            value={val}
+            onChange={(e) => change(f.name, e.target.value)}
+            required={!f.optional}
+          >
+            {f.items.map(([v, l]) => (
+              <option key={v} value={v}>
+                {l}
+              </option>
+            ))}
+          </select>
+        ) : f.type === "checkbox" ? (
+          <label className="check-field">
+            <input
+              type="checkbox"
+              checked={Boolean(val)}
+              onChange={(e) => change(f.name, e.target.checked)}
+            />
+            {f.label}
+          </label>
+        ) : f.type === "image" ? (
+          <div className="media-field">
+            <div
+              className={"dropzone" + (dragging ? " dragging" : "")}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragging(true);
+              }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragging(false);
+                const dropped = e.dataTransfer.files?.[0];
+                if (dropped) handleImageFile(f.name, dropped);
+              }}
+            >
+              <ImageIcon size={18} className="light" />
+              <div className="grow">
+                <strong>
+                  {uploading
+                    ? "Uploading image…"
+                    : "Drag & drop cover image or browse"}
+                </strong>
+                <small>PNG, JPEG, WebP, or GIF · max 5 MB</small>
+              </div>
+              <label className="button">
+                <Upload size={14} />
+                {uploading ? "Uploading…" : "Upload"}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  hidden
+                  disabled={uploading || busy}
+                  onChange={(e) => handleImageFile(f.name, e.target.files?.[0])}
+                />
+              </label>
+            </div>
+            <div className="media-upload-row">
+              <input
+                type="text"
+                className="grow"
+                placeholder="Or paste an HTTPS image URL..."
+                value={val.startsWith("data:") ? "(Uploaded image)" : val}
+                onChange={(e) => change(f.name, e.target.value)}
+              />
+              {val && (
+                <button type="button" onClick={() => change(f.name, "")}>
+                  Clear
+                </button>
+              )}
+            </div>
+            {val && (
+              <img
+                src={val}
+                alt="Cover preview"
+                className="media-preview-img"
+              />
+            )}
+          </div>
+        ) : f.type === "video" ? (
+          <div className="media-field">
+            <div className="media-upload-row">
+              <input
+                type="url"
+                className="grow"
+                placeholder="https://youtube.com/watch?v=... or https://vimeo.com/..."
+                value={val}
+                onChange={(e) => change(f.name, e.target.value)}
+                required={!f.optional}
+              />
+              {videoEmbed && (
+                <span className="badge good">
+                  <Film size={12} /> {videoEmbed.provider}
+                </span>
+              )}
+            </div>
+            {videoEmbed && (
+              <div className="video-frame compact">
+                <iframe
+                  src={videoEmbed.embedUrl}
+                  title={`${videoEmbed.provider} preview`}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                />
+              </div>
+            )}
+          </div>
+        ) : f.type === "html" ? (
+          <div className="media-field">
+            <div className="preset-pills">
+              <small>Quick snippets:</small>
+              {HTML_SNIPPETS.map(([label, code]) => (
+                <button
+                  type="button"
+                  key={label}
+                  className="pill-btn"
+                  onClick={() => {
+                    change(f.name, code);
+                    setShowHtmlPreview(true);
+                  }}
+                >
+                  <Sparkles size={12} />
+                  {label}
+                </button>
+              ))}
+            </div>
+            <textarea
+              rows={4}
+              className="code-input"
+              placeholder="<div>Paste a small HTML snippet or interactive widget...</div>"
+              value={val}
+              onChange={(e) => change(f.name, e.target.value)}
+            />
+            {val.trim() && (
+              <>
+                <div className="actions">
+                  <button
+                    type="button"
+                    className="link-btn"
+                    onClick={() => setShowHtmlPreview((v) => !v)}
+                  >
+                    {showHtmlPreview
+                      ? "Hide HTML preview"
+                      : "Preview HTML embed"}
+                  </button>
+                  <button
+                    type="button"
+                    className="link-btn"
+                    onClick={() => change(f.name, "")}
+                  >
+                    Clear HTML
+                  </button>
+                </div>
+                {showHtmlPreview && (
+                  <iframe
+                    className="html-embed"
+                    title="HTML embed preview"
+                    sandbox="allow-scripts allow-popups allow-forms"
+                    srcDoc={buildSandboxedHtml(val)}
+                  />
+                )}
+              </>
+            )}
+          </div>
+        ) : f.type === "textarea" ? (
+          <textarea
+            rows={4}
+            value={val}
+            onChange={(e) => change(f.name, e.target.value)}
+            required={!f.optional}
+          />
+        ) : (
+          <input
+            type={f.type}
+            value={val}
+            min={f.min}
+            max={f.max}
+            step={f.step}
+            onChange={(e) => change(f.name, e.target.value)}
+            required={!f.optional}
+          />
+        )}
+      </div>
+    );
+  }
+
+  const byName = Object.fromEntries(spec.fields.map((f) => [f.name, f]));
+  const mediaCount =
+    (values.imageUrl ? 1 : 0) +
+    (values.videoUrl ? 1 : 0) +
+    (values.embedHtml?.trim() ? 1 : 0);
+
+  const weekCount = spec.dynamicWeeks
+    ? Math.min(13, Math.max(1, Math.ceil(Number(values.totalDays || 28) / 7)))
+    : 0;
+  const totalProgrammeDays = spec.dynamicWeeks
+    ? Math.min(90, Math.max(7, Number(values.totalDays || 28)))
+    : spec.totalDays || 28;
+
+  const cohortPreview =
+    spec.cohortTimeline && values.start
+      ? {
+          start: values.start,
+          pause: Number(values.pause || 0),
+          end: scheduled(
+            { start: values.start, pause: Number(values.pause || 0) },
+            spec.totalDays || 28,
+          ),
+          day18: scheduled(
+            { start: values.start, pause: Number(values.pause || 0) },
+            Math.min(18, spec.totalDays || 28),
+          ),
+        }
+      : null;
+
+  const previewVideo = spec.taskComposer
+    ? parseVideoEmbed(values.videoUrl)
+    : null;
 
   return (
     <dialog
@@ -502,150 +772,230 @@ export function Editor({ spec, close, save, busy }) {
           </button>
         </div>
         {spec.note && <p>{spec.note}</p>}
-        <div className="form-grid">
-          {activeFields.map((f) => {
-            const val = values[f.name] ?? f.value ?? "";
-            const videoEmbed = f.type === "video" ? parseVideoEmbed(val) : null;
-            return (
-              <div
-                key={f.name}
-                className={f.type === "checkbox" ? "check-field" : "field"}
+
+        {spec.taskComposer ? (
+          <>
+            <div className="modal-tabs" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={composerTab === "basics"}
+                onClick={() => setComposerTab("basics")}
               >
-                {f.type !== "checkbox" && <label>{f.label}</label>}
-                {f.type === "select" ? (
-                  <select
-                    aria-label={f.label}
-                    value={val}
-                    onChange={(e) => change(f.name, e.target.value)}
-                    required={!f.optional}
-                  >
-                    {f.items.map(([v, l]) => (
-                      <option key={v} value={v}>
-                        {l}
-                      </option>
-                    ))}
-                  </select>
-                ) : f.type === "checkbox" ? (
-                  <label className="check-field">
-                    <input
-                      type="checkbox"
-                      checked={Boolean(val)}
-                      onChange={(e) => change(f.name, e.target.checked)}
-                    />
-                    {f.label}
-                  </label>
-                ) : f.type === "image" ? (
-                  <div className="media-field">
-                    <div className="media-upload-row">
-                      <input
-                        type="text"
-                        placeholder="https://... or upload an image"
-                        value={val.startsWith("data:") ? "(Uploaded image)" : val}
-                        onChange={(e) => change(f.name, e.target.value)}
-                      />
-                      <label className="button">
-                        <Upload size={14} />
-                        {uploading ? "Uploading…" : "Upload"}
-                        <input
-                          type="file"
-                          accept="image/png,image/jpeg,image/webp,image/gif"
-                          hidden
-                          disabled={uploading || busy}
-                          onChange={(e) =>
-                            handleImageFile(f.name, e.target.files?.[0])
-                          }
-                        />
-                      </label>
-                      {val && (
-                        <button
-                          type="button"
-                          onClick={() => change(f.name, "")}
-                        >
-                          Clear
-                        </button>
-                      )}
-                    </div>
-                    {val && (
-                      <img
-                        src={val}
-                        alt="Cover preview"
-                        className="media-preview-img"
-                      />
-                    )}
+                <Layers size={14} />
+                Basics
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={composerTab === "media"}
+                onClick={() => setComposerTab("media")}
+              >
+                <ImageIcon size={14} />
+                Media &amp; embeds
+                {mediaCount > 0 && (
+                  <span className="badge good">{mediaCount}</span>
+                )}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={composerTab === "preview"}
+                onClick={() => setComposerTab("preview")}
+              >
+                <Eye size={14} />
+                Live preview
+              </button>
+            </div>
+
+            <div className="form-grid">
+              {composerTab === "basics" && (
+                <>
+                  {renderField(byName.title)}
+                  <div className="field-row-2">
+                    {renderField(byName.dayNumber)}
+                    {renderField(byName.type)}
                   </div>
-                ) : f.type === "video" ? (
-                  <div className="media-field">
-                    <input
-                      type="url"
-                      placeholder="https://youtube.com/watch?v=... or https://vimeo.com/..."
-                      value={val}
-                      onChange={(e) => change(f.name, e.target.value)}
-                      required={!f.optional}
+                  {renderField(byName.instructions)}
+                  <div className="field-row-2">
+                    {renderField(byName.estimatedTime)}
+                    {renderField(byName.customXP)}
+                  </div>
+                  <div className="field-row-2 align-end">
+                    {renderField(byName.status)}
+                    {renderField(byName.isMandatory)}
+                  </div>
+                </>
+              )}
+
+              {composerTab === "media" && (
+                <>
+                  {renderField(byName.imageUrl)}
+                  {renderField(byName.videoUrl)}
+                  {renderField(byName.embedHtml)}
+                </>
+              )}
+
+              {composerTab === "preview" && (
+                <div className="preview-card">
+                  <div className="preview-card-head">
+                    <span className="eyebrow">
+                      Day {values.dayNumber || 1} · {values.type} ·{" "}
+                      {values.isMandatory ? "Required" : "Optional"} ·{" "}
+                      {values.estimatedTime || "15 min"}
+                    </span>
+                    <h3>{values.title || "Untitled activity"}</h3>
+                  </div>
+                  {values.imageUrl && (
+                    <figure className="activity-cover">
+                      <img
+                        src={values.imageUrl}
+                        alt={values.title || "Cover"}
+                      />
+                    </figure>
+                  )}
+                  <p>
+                    {values.instructions ||
+                      "Add instructions in the Basics tab to preview them here."}
+                  </p>
+                  {previewVideo ? (
+                    <div className="video-frame">
+                      <iframe
+                        src={previewVideo.embedUrl}
+                        title="Video preview"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                      />
+                    </div>
+                  ) : values.videoUrl ? (
+                    <a
+                      href={values.videoUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Open resource
+                    </a>
+                  ) : null}
+                  {values.embedHtml?.trim() && (
+                    <iframe
+                      className="html-embed"
+                      title="HTML embed preview"
+                      sandbox="allow-scripts allow-popups allow-forms"
+                      srcDoc={buildSandboxedHtml(values.embedHtml)}
                     />
-                    {videoEmbed && (
-                      <div className="video-frame compact">
-                        <iframe
-                          src={videoEmbed.embedUrl}
-                          title={`${videoEmbed.provider} preview`}
-                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                          allowFullScreen
+                  )}
+                  {!values.imageUrl &&
+                    !values.videoUrl &&
+                    !values.embedHtml?.trim() && (
+                      <small>
+                        <Code2 size={13} /> Add a cover image, video, or HTML
+                        widget in the Media &amp; embeds tab.
+                      </small>
+                    )}
+                </div>
+              )}
+            </div>
+          </>
+        ) : spec.dynamicWeeks ? (
+          <div className="form-grid">
+            <div className="field-row-2">
+              {renderField(spec.fields[0])}
+              {renderField(spec.fields[1])}
+            </div>
+            <div className="preset-pills">
+              <small>Quick presets:</small>
+              {DURATION_PRESETS.map(([days, label]) => (
+                <button
+                  type="button"
+                  key={days}
+                  className={
+                    "pill-btn" +
+                    (Number(values.totalDays) === days ? " active" : "")
+                  }
+                  onClick={() => change("totalDays", days)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="week-editor-grid">
+              {Array.from({ length: weekCount }, (_, i) => {
+                const startDay = i * 7 + 1;
+                const endDay = Math.min(totalProgrammeDays, (i + 1) * 7);
+                const wkKey = "week" + (i + 1);
+                const objKey = "objective" + (i + 1);
+                return (
+                  <div className="week-editor-card" key={wkKey}>
+                    <span className="eyebrow">
+                      Week {i + 1} · Days {startDay}–{endDay}
+                    </span>
+                    <div className="field-row-2">
+                      <div className="field">
+                        <label>Theme title</label>
+                        <input
+                          type="text"
+                          value={
+                            values[wkKey] ??
+                            spec.existingWeeks?.[i]?.theme ??
+                            "Week " + (i + 1)
+                          }
+                          onChange={(e) => change(wkKey, e.target.value)}
+                          required
                         />
                       </div>
-                    )}
+                      <div className="field">
+                        <label>Objective (optional)</label>
+                        <input
+                          type="text"
+                          placeholder="What members achieve this week"
+                          value={
+                            values[objKey] ??
+                            spec.existingWeeks?.[i]?.objective ??
+                            ""
+                          }
+                          onChange={(e) => change(objKey, e.target.value)}
+                        />
+                      </div>
+                    </div>
                   </div>
-                ) : f.type === "html" ? (
-                  <div className="media-field">
-                    <textarea
-                      rows={4}
-                      className="code-input"
-                      placeholder="<div>Paste a small HTML snippet or interactive widget...</div>"
-                      value={val}
-                      onChange={(e) => change(f.name, e.target.value)}
-                    />
-                    {val.trim() && (
-                      <>
-                        <button
-                          type="button"
-                          className="link-btn"
-                          onClick={() => setShowHtmlPreview((v) => !v)}
-                        >
-                          {showHtmlPreview
-                            ? "Hide HTML preview"
-                            : "Preview HTML embed"}
-                        </button>
-                        {showHtmlPreview && (
-                          <iframe
-                            className="html-embed"
-                            title="HTML embed preview"
-                            sandbox="allow-scripts allow-popups allow-forms"
-                            srcDoc={buildSandboxedHtml(val)}
-                          />
-                        )}
-                      </>
-                    )}
+                );
+              })}
+            </div>
+          </div>
+        ) : (
+          <div className="form-grid">
+            {spec.fields.map((f) => renderField(f))}
+            {cohortPreview && (
+              <div className="timeline-preview">
+                <div className="timeline-preview-head">
+                  <CalendarDays size={15} className="light" />
+                  <strong>Live schedule preview ({spec.totalDays} days)</strong>
+                </div>
+                <div className="timeline-stops">
+                  <div>
+                    <small>Day 1 · Start</small>
+                    <strong>{shortDate(cohortPreview.start)}</strong>
                   </div>
-                ) : f.type === "textarea" ? (
-                  <textarea
-                    rows={3}
-                    value={val}
-                    onChange={(e) => change(f.name, e.target.value)}
-                    required={!f.optional}
-                  />
-                ) : (
-                  <input
-                    type={f.type}
-                    value={val}
-                    min={f.min}
-                    max={f.max}
-                    step={f.step}
-                    onChange={(e) => change(f.name, e.target.value)}
-                    required={!f.optional}
-                  />
-                )}
+                  {cohortPreview.pause > 0 && (
+                    <div>
+                      <small>Offline break</small>
+                      <strong>
+                        {cohortPreview.pause}{" "}
+                        {cohortPreview.pause === 1 ? "day" : "days"} after{" "}
+                        {shortDate(cohortPreview.day18)}
+                      </strong>
+                    </div>
+                  )}
+                  <div>
+                    <small>Day {spec.totalDays} · Finish</small>
+                    <strong>{shortDate(cohortPreview.end)}</strong>
+                  </div>
+                </div>
               </div>
-            );
-          })}
-        </div>
+            )}
+          </div>
+        )}
+
         {spec.extend && (
           <button
             type="button"
