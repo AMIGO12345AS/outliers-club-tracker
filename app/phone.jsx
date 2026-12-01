@@ -198,6 +198,7 @@ export function Today({ s, act, busy, go }) {
   const selectedTask = tasks.find((t) => t.id === detail);
   const upcoming = s.events.filter((e) => e.date >= s.today).slice(0, 3);
   const complete = s.stats?.completed || 0;
+  const totalDays = s.totalDays || 28;
   const weekDone = days
     .slice(week * 7, week * 7 + 7)
     .filter((d) => d.complete).length;
@@ -217,9 +218,9 @@ export function Today({ s, act, busy, go }) {
         <div className="cover-track">
           <div>
             <span>Programme progress</span>
-            <strong>{complete} / 28 days</strong>
+            <strong>{complete} / {totalDays} days</strong>
           </div>
-          <progress value={complete} max="28" aria-label="Programme progress" />
+          <progress value={complete} max={totalDays} aria-label="Programme progress" />
         </div>
       </section>
       {day && (

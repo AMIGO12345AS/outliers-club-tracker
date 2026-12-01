@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable @next/next/no-img-element */
 import { useState } from "react";
 import {
   BookOpen,
@@ -31,6 +32,8 @@ import {
   categories,
   businessReport,
 } from "../lib/tracker/rules.mjs";
+import { buildSandboxedHtml, parseVideoEmbed } from "../lib/media/embed";
+import { CurriculumStudio } from "./curriculum-studio";
 
 export const dayLabel = (d) =>
   d
@@ -252,6 +255,7 @@ export function EventList({ events, edit, act, busy }) {
 
 export function Overview({ s, go, pickWeek }) {
   const isMember = s.user.role === "member";
+  const totalDays = s.totalDays || 28;
   const visible = s.members || [];
   const stats = s.stats;
   const c = s.cohorts.find((x) => x.id === s.user.cohort);
@@ -266,7 +270,11 @@ export function Overview({ s, go, pickWeek }) {
           <div>
             <span className="eyebrow light">The core programme</span>
             <h2>{s.programmeName || "Club programme"}</h2>
-            <p>{isMember ? c?.name : "Four-week community programme"}</p>
+            <p>
+              {isMember
+                ? c?.name
+                : `${s.weeks.length}-week (${totalDays}-day) community programme`}
+            </p>
             <button onClick={() => go(isMember ? "Programme" : "Curriculum")}>
               {isMember ? "Open my programme" : "View curriculum"}
               <BookOpen size={16} />
@@ -283,7 +291,7 @@ export function Overview({ s, go, pickWeek }) {
                 ["Current streak", dayCount(stats?.streak || 0), Activity],
                 [
                   "Days complete",
-                  (stats?.completed || 0) + " / 28",
+                  (stats?.completed || 0) + " / " + totalDays,
                   CalendarCheck,
                 ],
               ]
@@ -448,7 +456,7 @@ function inactive(p, s) {
   return (
     c &&
     active(p, s.today) &&
-    s.today <= scheduled(c, 28) &&
+    s.today <= scheduled(c, s.totalDays || 28) &&
     s.today >= addDays(p.stats?.last || c.start, 3)
   );
 }
@@ -585,7 +593,8 @@ export function Directory({ s, tab, edit, act, busy }) {
             ) : (
               <details key="d">
                 <summary>
-                  {p.stats?.percent || 0}% · {p.stats?.completed || 0}/28 days
+                  {p.stats?.percent || 0}% · {p.stats?.completed || 0}/
+                  {s.totalDays || 28} days
                 </summary>
                 <small>
                   {p.stats?.xp || 0} XP · Last activity{" "}
@@ -658,6 +667,7 @@ export function Directory({ s, tab, edit, act, busy }) {
 
 export function Cohorts({ s, edit, act, busy }) {
   const [filter, set] = useState("");
+  const totalDays = s.totalDays || 28;
   return (
     <>
       <Panel
@@ -672,13 +682,13 @@ export function Cohorts({ s, edit, act, busy }) {
             "Offline break",
             "",
           ]}
-          empty="Create your first cohort and choose when its 28-day programme begins."
+          empty={`Create your first cohort and choose when its ${totalDays}-day programme begins.`}
           rows={s.cohorts.map((c) => {
             const count = s.members.filter((p) => p.cohort === c.id).length;
             return [
               c.id,
               <strong key="n">{c.name}</strong>,
-              dayLabel(c.start) + " – " + dayLabel(scheduled(c, 28)),
+              dayLabel(c.start) + " – " + dayLabel(scheduled(c, totalDays)),
               count,
               dayCount(c.pause),
               <div className="actions" key="a">
@@ -743,6 +753,7 @@ export function DayActivities({
   tasks,
   staff = false,
   available,
+  preview = false,
   edit,
   act,
   busy,
@@ -751,6 +762,7 @@ export function DayActivities({
   return tasks.map((t) => {
     const bp = s.blueprints.find((b) => b.taskId === t.id);
     const done = s.completed?.includes(t.id);
+    const video = parseVideoEmbed(t.videoUrl);
     return (
       <article className="activity" key={t.id}>
         <div className="row">
@@ -761,11 +773,11 @@ export function DayActivities({
             <small>
               {t.type} · {t.isMandatory ? "Required" : "Optional"}
               {t.xpValue != null ? " · " + t.xpValue + " XP" : ""}
-              {staff ? " · " + t.status : ""}
+              {staff || preview ? " · " + t.status : ""}
             </small>
             <strong>{t.title}</strong>
           </div>
-          {staff && (
+          {staff && !preview && (
             <div className="actions">
               <button disabled={busy} onClick={() => edit("task", t)}>
                 Edit
@@ -793,11 +805,35 @@ export function DayActivities({
         </div>
         {available && (
           <div className="task-body">
+            {t.imageUrl && (
+              <figure className="activity-cover">
+                <img src={t.imageUrl} alt={t.title} loading="lazy" />
+              </figure>
+            )}
             <p>{t.instructions}</p>
-            {t.videoUrl && (
+            {video ? (
+              <div className="video-frame">
+                <iframe
+                  src={video.embedUrl}
+                  title={t.title}
+                  loading="lazy"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                  allowFullScreen
+                />
+              </div>
+            ) : t.videoUrl ? (
               <a href={t.videoUrl} target="_blank" rel="noreferrer">
                 Open resource
               </a>
+            ) : null}
+            {t.embedHtml && (
+              <iframe
+                className="html-embed"
+                title={`${t.title} interactive embed`}
+                sandbox="allow-scripts allow-popups allow-forms"
+                srcDoc={buildSandboxedHtml(t.embedHtml)}
+                loading="lazy"
+              />
             )}
             {bp && (
               <details>
@@ -826,7 +862,7 @@ export function DayActivities({
                         ? "Select the prompt above to copy"
                         : "Copy prompt"}
                   </button>
-                  {staff && (
+                  {staff && !preview && (
                     <button
                       disabled={busy}
                       onClick={() => {
@@ -841,10 +877,10 @@ export function DayActivities({
                 </div>
               </details>
             )}
-            {!staff && (
+            {(!staff || preview) && (
               <button
                 className={done ? "" : "primary"}
-                disabled={busy}
+                disabled={busy || preview}
                 onClick={() =>
                   act({
                     action: "complete",
@@ -853,7 +889,11 @@ export function DayActivities({
                   })
                 }
               >
-                {done ? "Mark incomplete" : "Mark complete"}
+                {preview
+                  ? "Mark complete (preview)"
+                  : done
+                    ? "Mark incomplete"
+                    : "Mark complete"}
               </button>
             )}
           </div>
@@ -865,17 +905,19 @@ export function DayActivities({
 
 export function Programme({ s, week, setWeek, edit, act, busy }) {
   const staff = s.user.role !== "member";
-  const w = s.weeks[week - 1];
-  const [unlockCohort, setUnlockCohort] = useState(s.cohorts[0]?.id || "");
-  const activeCohortId = s.cohorts.some((c) => c.id === unlockCohort)
-    ? unlockCohort
-    : s.cohorts[0]?.id || "";
-  const activeUnlocks = s.cohortUnlocks?.[activeCohortId] || {};
+  const safeWeek = Math.min(Math.max(1, week), Math.max(1, s.weeks.length));
+  const w = s.weeks[safeWeek - 1];
+
+  if (staff) {
+    return (
+      <CurriculumStudio
+        {...{ s, week: safeWeek, setWeek, edit, act, busy, DayActivities }}
+      />
+    );
+  }
 
   if (!w) {
-    return (
-      <Blank>Programme schedule is not configured yet.</Blank>
-    );
+    return <Blank>Programme schedule is not configured yet.</Blank>;
   }
 
   return (
@@ -1329,6 +1371,7 @@ export function Preferences({ s, edit, act, busy, tab }) {
     );
 
   if (tab === "My progress") {
+    const totalDays = s.totalDays || 28;
     const stats = s.stats || {
       completed: 0,
       rate: 0,
@@ -1340,7 +1383,7 @@ export function Preferences({ s, edit, act, busy, tab }) {
       <>
         <Stats
           items={[
-            ["Days complete", stats.completed + "/28", CalendarCheck],
+            ["Days complete", stats.completed + "/" + totalDays, CalendarCheck],
             ["Required tasks", stats.rate + "%", Check],
             ["Longest streak", dayCount(stats.longest), Activity],
             ["Total XP", stats.xp, Trophy],

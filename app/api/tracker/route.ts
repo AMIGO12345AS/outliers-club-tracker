@@ -9,7 +9,7 @@ import {
 
 export const dynamic = "force-dynamic";
 
-const MAX_PAYLOAD_BYTES = 64_000;
+const MAX_PAYLOAD_BYTES = 512_000;
 
 function isAllowedOrigin(req: Request): boolean {
   const origin = req.headers.get("origin");

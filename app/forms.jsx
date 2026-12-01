@@ -1,6 +1,7 @@
 "use client";
+/* eslint-disable @next/next/no-img-element */
 import { useEffect, useId, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { Upload, X } from "lucide-react";
 import {
   roles,
   statuses,
@@ -10,6 +11,7 @@ import {
   taskTypes,
   addDays,
 } from "../lib/tracker/rules.mjs";
+import { buildSandboxedHtml, parseVideoEmbed } from "../lib/media/embed";
 
 const opt = (name, items, value) => ({ name, items, value });
 const field = (name, label, value = "", type = "text", extra = {}) => ({
@@ -28,10 +30,26 @@ const check = (name, label, value = false) =>
   field(name, label, !!value, "checkbox");
 const options = (xs) => xs.map((x) => [x, x]);
 
+async function compressImageToDataUrl(file) {
+  const bitmap = await createImageBitmap(file);
+  const maxWidth = 1200;
+  const scale = bitmap.width > maxWidth ? maxWidth / bitmap.width : 1;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const webp = canvas.toDataURL("image/webp", 0.8);
+  if (webp.length <= 380000) return webp;
+  return canvas.toDataURL("image/jpeg", 0.72);
+}
+
 export function formFor(kind, s, row = {}) {
   const cs = s.cohorts.map((c) => [c.id, c.name]);
   const members = s.members?.map((p) => [p.id, p.name]) || [];
   const fin = ["founder", "developer"].includes(s.user.role);
+  const totalDays = s.totalDays || 28;
 
   switch (kind) {
     case "invite":
@@ -126,14 +144,25 @@ export function formFor(kind, s, row = {}) {
           field("location", "Location or meeting link", row.location || ""),
         ],
       };
-    case "programme":
+    case "programme": {
+      const initialDays = s.totalDays || 28;
       return {
         title: s.weeks.length ? "Edit programme" : "Create programme",
         action: "programme",
+        dynamicWeeks: true,
+        existingWeeks: s.weeks || [],
         fields: [
           field("name", "Programme name", s.programmeName),
-          ...Array.from({ length: 4 }, (_, i) => [
-            field("week" + (i + 1), "Week " + (i + 1) + " title", s.weeks[i]?.theme || ""),
+          field("totalDays", "Programme duration (days)", initialDays, "number", {
+            min: 7,
+            max: 90,
+          }),
+          ...Array.from({ length: Math.ceil(initialDays / 7) }, (_, i) => [
+            field(
+              "week" + (i + 1),
+              "Week " + (i + 1) + " title",
+              s.weeks[i]?.theme || "Week " + (i + 1),
+            ),
             field(
               "objective" + (i + 1),
               "Week " + (i + 1) + " objective",
@@ -143,24 +172,29 @@ export function formFor(kind, s, row = {}) {
             ),
           ]).flat(),
         ],
+        numeric: ["totalDays"],
       };
+    }
     case "day_title":
       return {
         title: "Rename Day " + row.dayNumber,
         action: "day_title",
         base: { dayNumber: row.dayNumber },
-        fields: [field("title", "Day title", row.title || "Day " + row.dayNumber)],
+        fields: [
+          field("title", "Day title", row.title || "Day " + row.dayNumber),
+        ],
       };
     case "task":
       return {
         title: row.id ? "Edit activity" : "Add activity",
         action: "task",
+        wide: true,
         base: { id: row.id },
         fields: [
           field("title", "Title", row.title),
           field("dayNumber", "Programme day", row.dayNumber || 1, "number", {
             min: 1,
-            max: 28,
+            max: totalDays,
           }),
           choice(
             "type",
@@ -170,9 +204,23 @@ export function formFor(kind, s, row = {}) {
           ),
           field("instructions", "Instructions", row.instructions, "textarea"),
           field("estimatedTime", "Duration", row.estimatedTime || "15 min"),
-          field("videoUrl", "Resource URL", row.videoUrl || "", "url", {
+          field("imageUrl", "Cover image (upload or HTTPS URL)", row.imageUrl || "", "image", {
             optional: true,
           }),
+          field(
+            "videoUrl",
+            "Video or resource URL (YouTube, Vimeo, Loom, or HTTPS link)",
+            row.videoUrl || "",
+            "video",
+            { optional: true },
+          ),
+          field(
+            "embedHtml",
+            "Embedded HTML widget (optional, rendered in sandbox)",
+            row.embedHtml || "",
+            "html",
+            { optional: true },
+          ),
           field(
             "customXP",
             "Custom XP (leave blank for default)",
@@ -265,7 +313,8 @@ export function formFor(kind, s, row = {}) {
         convert: (v) => ({
           ...v,
           amount: Math.round(Number(v.amount) * 100),
-          refundOf: v.category === "Refund" && v.refundOf ? v.refundOf : undefined,
+          refundOf:
+            v.category === "Refund" && v.refundOf ? v.refundOf : undefined,
         }),
         save: "Record for review",
       };
@@ -338,6 +387,8 @@ export function Editor({ spec, close, save, busy }) {
     Object.fromEntries(spec.fields.map((f) => [f.name, f.value ?? ""])),
   );
   const [error, setError] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const [showHtmlPreview, setShowHtmlPreview] = useState(false);
 
   useEffect(() => {
     const d = ref.current;
@@ -347,10 +398,76 @@ export function Editor({ spec, close, save, busy }) {
 
   const change = (k, v) => set((old) => ({ ...old, [k]: v }));
 
+  async function handleImageFile(fieldName, file) {
+    if (!file) return;
+    setUploading(true);
+    setError("");
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/media/upload", {
+        method: "POST",
+        body: fd,
+      });
+      const data = await res.json();
+      if (res.ok && data.url) {
+        change(fieldName, data.url);
+      } else if (data.fallback) {
+        const compressed = await compressImageToDataUrl(file);
+        change(fieldName, compressed);
+      } else {
+        throw new Error(data.error || "Image upload failed.");
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Image upload failed.");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  // Dynamically expand/shrink week fields when programme duration changes.
+  const activeFields = spec.dynamicWeeks
+    ? [
+        spec.fields[0],
+        spec.fields[1],
+        ...Array.from(
+          {
+            length: Math.min(
+              13,
+              Math.max(1, Math.ceil(Number(values.totalDays || 28) / 7)),
+            ),
+          },
+          (_, i) => [
+            field(
+              "week" + (i + 1),
+              "Week " + (i + 1) + " title",
+              spec.existingWeeks?.[i]?.theme || "Week " + (i + 1),
+            ),
+            field(
+              "objective" + (i + 1),
+              "Week " + (i + 1) + " objective",
+              spec.existingWeeks?.[i]?.objective || "",
+              "text",
+              { optional: true },
+            ),
+          ],
+        ).flat(),
+      ]
+    : spec.fields;
+
   async function submit(e) {
     e.preventDefault();
     setError("");
     let body = { ...values, ...spec.base, action: spec.action };
+    if (spec.dynamicWeeks) {
+      const weekCount = Math.min(
+        13,
+        Math.max(1, Math.ceil(Number(values.totalDays || 28) / 7)),
+      );
+      for (let i = 1; i <= weekCount; i++) {
+        if (!body["week" + i]) body["week" + i] = "Week " + i;
+      }
+    }
     for (const key of spec.numeric || []) body[key] = Number(body[key]);
     if (spec.convert) body = spec.convert(body);
     try {
@@ -364,6 +481,7 @@ export function Editor({ spec, close, save, busy }) {
   return (
     <dialog
       ref={ref}
+      className={spec.wide ? "wide-dialog" : ""}
       aria-labelledby={id}
       onCancel={(e) => {
         e.preventDefault();
@@ -385,54 +503,148 @@ export function Editor({ spec, close, save, busy }) {
         </div>
         {spec.note && <p>{spec.note}</p>}
         <div className="form-grid">
-          {spec.fields.map((f) => (
-            <label
-              key={f.name}
-              className={f.type === "checkbox" ? "check-field" : "field"}
-            >
-              {f.type !== "checkbox" && <span>{f.label}</span>}
-              {f.type === "select" ? (
-                <select
-                  aria-label={f.label}
-                  value={values[f.name]}
-                  onChange={(e) => change(f.name, e.target.value)}
-                  required={!f.optional}
-                >
-                  {f.items.map(([v, l]) => (
-                    <option key={v} value={v}>
-                      {l}
-                    </option>
-                  ))}
-                </select>
-              ) : f.type === "checkbox" ? (
-                <>
-                  <input
-                    type="checkbox"
-                    checked={values[f.name]}
-                    onChange={(e) => change(f.name, e.target.checked)}
+          {activeFields.map((f) => {
+            const val = values[f.name] ?? f.value ?? "";
+            const videoEmbed = f.type === "video" ? parseVideoEmbed(val) : null;
+            return (
+              <div
+                key={f.name}
+                className={f.type === "checkbox" ? "check-field" : "field"}
+              >
+                {f.type !== "checkbox" && <label>{f.label}</label>}
+                {f.type === "select" ? (
+                  <select
+                    aria-label={f.label}
+                    value={val}
+                    onChange={(e) => change(f.name, e.target.value)}
+                    required={!f.optional}
+                  >
+                    {f.items.map(([v, l]) => (
+                      <option key={v} value={v}>
+                        {l}
+                      </option>
+                    ))}
+                  </select>
+                ) : f.type === "checkbox" ? (
+                  <label className="check-field">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(val)}
+                      onChange={(e) => change(f.name, e.target.checked)}
+                    />
+                    {f.label}
+                  </label>
+                ) : f.type === "image" ? (
+                  <div className="media-field">
+                    <div className="media-upload-row">
+                      <input
+                        type="text"
+                        placeholder="https://... or upload an image"
+                        value={val.startsWith("data:") ? "(Uploaded image)" : val}
+                        onChange={(e) => change(f.name, e.target.value)}
+                      />
+                      <label className="button">
+                        <Upload size={14} />
+                        {uploading ? "Uploading…" : "Upload"}
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/gif"
+                          hidden
+                          disabled={uploading || busy}
+                          onChange={(e) =>
+                            handleImageFile(f.name, e.target.files?.[0])
+                          }
+                        />
+                      </label>
+                      {val && (
+                        <button
+                          type="button"
+                          onClick={() => change(f.name, "")}
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
+                    {val && (
+                      <img
+                        src={val}
+                        alt="Cover preview"
+                        className="media-preview-img"
+                      />
+                    )}
+                  </div>
+                ) : f.type === "video" ? (
+                  <div className="media-field">
+                    <input
+                      type="url"
+                      placeholder="https://youtube.com/watch?v=... or https://vimeo.com/..."
+                      value={val}
+                      onChange={(e) => change(f.name, e.target.value)}
+                      required={!f.optional}
+                    />
+                    {videoEmbed && (
+                      <div className="video-frame compact">
+                        <iframe
+                          src={videoEmbed.embedUrl}
+                          title={`${videoEmbed.provider} preview`}
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                          allowFullScreen
+                        />
+                      </div>
+                    )}
+                  </div>
+                ) : f.type === "html" ? (
+                  <div className="media-field">
+                    <textarea
+                      rows={4}
+                      className="code-input"
+                      placeholder="<div>Paste a small HTML snippet or interactive widget...</div>"
+                      value={val}
+                      onChange={(e) => change(f.name, e.target.value)}
+                    />
+                    {val.trim() && (
+                      <>
+                        <button
+                          type="button"
+                          className="link-btn"
+                          onClick={() => setShowHtmlPreview((v) => !v)}
+                        >
+                          {showHtmlPreview
+                            ? "Hide HTML preview"
+                            : "Preview HTML embed"}
+                        </button>
+                        {showHtmlPreview && (
+                          <iframe
+                            className="html-embed"
+                            title="HTML embed preview"
+                            sandbox="allow-scripts allow-popups allow-forms"
+                            srcDoc={buildSandboxedHtml(val)}
+                          />
+                        )}
+                      </>
+                    )}
+                  </div>
+                ) : f.type === "textarea" ? (
+                  <textarea
+                    rows={3}
+                    value={val}
+                    onChange={(e) => change(f.name, e.target.value)}
+                    required={!f.optional}
                   />
-                  {f.label}
-                </>
-              ) : f.type === "textarea" ? (
-                <textarea
-                  rows={3}
-                  value={values[f.name]}
-                  onChange={(e) => change(f.name, e.target.value)}
-                  required={!f.optional}
-                />
-              ) : (
-                <input
-                  type={f.type}
-                  value={values[f.name]}
-                  min={f.min}
-                  max={f.max}
-                  step={f.step}
-                  onChange={(e) => change(f.name, e.target.value)}
-                  required={!f.optional}
-                />
-              )}
-            </label>
-          ))}
+                ) : (
+                  <input
+                    type={f.type}
+                    value={val}
+                    min={f.min}
+                    max={f.max}
+                    step={f.step}
+                    onChange={(e) => change(f.name, e.target.value)}
+                    required={!f.optional}
+                  />
+                )}
+              </div>
+            );
+          })}
         </div>
         {spec.extend && (
           <button
@@ -459,7 +671,7 @@ export function Editor({ spec, close, save, busy }) {
           <button type="button" onClick={close} disabled={busy}>
             Cancel
           </button>
-          <button className="primary" disabled={busy}>
+          <button className="primary" disabled={busy || uploading}>
             {busy ? "Saving…" : spec.save || "Save changes"}
           </button>
         </div>

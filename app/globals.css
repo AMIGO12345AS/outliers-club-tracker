@@ -1527,6 +1527,282 @@ dialog p {
   }
 }
 
+/* ── Admin Curriculum Studio & Rich Activity Media ───────────────────────── */
+
+.studio-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.9rem;
+  flex-wrap: wrap;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.studio-toolbar h2 {
+  font-size: 1.2rem;
+  margin-top: 0.2rem;
+}
+
+.studio-grid {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  gap: 1.1rem;
+  align-items: start;
+}
+
+.studio-rail {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  overflow: hidden;
+  position: sticky;
+  top: 68px;
+}
+
+.studio-week-meta {
+  padding: 1rem 1.1rem;
+  border-bottom: 1px solid var(--line);
+  background: #131720;
+}
+
+.studio-week-meta h3 {
+  margin: 0.2rem 0 0.25rem;
+  color: var(--ink-strong);
+  font-size: 0.96rem;
+}
+
+.studio-day-list {
+  display: grid;
+  padding: 0.45rem;
+  gap: 0.25rem;
+}
+
+.studio-day-btn {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  border: 1px solid transparent;
+  background: transparent;
+  padding: 0.58rem 0.65rem;
+  border-radius: 6px;
+  gap: 0.65rem;
+}
+
+.studio-day-btn:hover {
+  background: #171c27;
+  border-color: var(--line);
+}
+
+.studio-day-btn.selected {
+  background: #161d2c;
+  border-color: var(--accent);
+}
+
+.studio-day-btn .day-num {
+  width: 2rem;
+  height: 2rem;
+  font-size: 0.74rem;
+}
+
+.studio-day-btn strong {
+  display: block;
+  font-size: 0.84rem;
+  color: var(--ink-strong);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.studio-canvas {
+  min-width: 0;
+  display: grid;
+  gap: 0;
+}
+
+.studio-empty {
+  padding: 2rem 0.75rem;
+  display: grid;
+  justify-items: start;
+  gap: 0.65rem;
+}
+
+.studio-cards {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.studio-card {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  padding: 0.95rem 1.05rem;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #0d1017;
+  transition: border-color 0.14s ease;
+}
+
+.studio-card:hover {
+  border-color: var(--line-strong);
+}
+
+.studio-card-thumb {
+  width: 108px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 5px;
+  border: 1px solid var(--line-strong);
+  flex: none;
+  background: #141822;
+}
+
+.studio-card-body {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.studio-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.studio-card-top h3 {
+  font-size: 0.96rem;
+  color: var(--ink-strong);
+  margin-top: 0.15rem;
+}
+
+.studio-card-desc {
+  font-size: 0.84rem;
+  color: var(--muted);
+  margin: 0 !important;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.studio-media-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.studio-media-chips .badge {
+  gap: 0.3rem;
+}
+
+.studio-preview-wrap {
+  display: grid;
+  gap: 0.75rem;
+}
+
+/* Rich Media inside Activities & Forms */
+
+.activity-cover {
+  margin: 0;
+  width: 100%;
+  max-width: 640px;
+  border-radius: 7px;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  background: #0c0f15;
+}
+
+.activity-cover img {
+  display: block;
+  width: 100%;
+  max-height: 360px;
+  object-fit: cover;
+}
+
+.video-frame {
+  position: relative;
+  width: 100%;
+  max-width: 680px;
+  aspect-ratio: 16 / 9;
+  border-radius: 7px;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  background: #000000;
+}
+
+.video-frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.html-embed {
+  width: 100%;
+  max-width: 680px;
+  min-height: 280px;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  background: #0e1118;
+}
+
+.wide-dialog {
+  width: min(640px, 95vw);
+}
+
+.media-field {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #0c0f15;
+}
+
+.media-upload-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.media-preview-img {
+  width: 100%;
+  max-height: 200px;
+  object-fit: cover;
+  border-radius: 5px;
+  border: 1px solid var(--line-strong);
+}
+
+.code-input {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  tab-size: 2;
+}
+
+@media (max-width: 960px) {
+  .studio-grid {
+    grid-template-columns: 1fr;
+  }
+  .studio-rail {
+    position: static;
+  }
+  .studio-card {
+    flex-direction: column;
+  }
+  .studio-card-thumb {
+    width: 100%;
+    height: 160px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     scroll-behavior: auto !important;
