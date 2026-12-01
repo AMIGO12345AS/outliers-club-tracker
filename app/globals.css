@@ -834,11 +834,11 @@ td strong {
   background:
     linear-gradient(
       135deg,
-      rgba(13, 16, 23, 0.86) 0%,
-      rgba(14, 17, 24, 0.94) 55%,
-      rgba(10, 12, 18, 0.98) 100%
+      rgba(13, 16, 23, 0.78) 0%,
+      rgba(14, 17, 24, 0.88) 55%,
+      rgba(10, 12, 18, 0.96) 100%
     ),
-    url("/ridgeline.jpg") center / cover no-repeat;
+    url("/next-activity-bg.jpg") center / cover no-repeat;
   min-height: 168px;
   justify-content: space-between;
 }
