@@ -80,6 +80,18 @@ function Panel({ title, action, children }) {
   );
 }
 
+function Section({ title, action, children, plain = false }) {
+  return (
+    <section className="dash-section">
+      <div className="dash-section-head">
+        <h2>{title}</h2>
+        {action}
+      </div>
+      {plain ? children : <div className="panel">{children}</div>}
+    </section>
+  );
+}
+
 function Badge({ children }) {
   return (
     <span
@@ -347,7 +359,7 @@ export function Overview({ s, go, edit, pickWeek }) {
         }
       />
       <div className="columns">
-        <Panel title={isMember ? "My next activity" : "Community operations"}>
+        <Section title={isMember ? "My next activity" : "Community operations"}>
           {isMember ? (
             <NextTask s={s} go={go} />
           ) : (
@@ -389,8 +401,8 @@ export function Overview({ s, go, edit, pickWeek }) {
               ))}
             </div>
           )}
-        </Panel>
-        <Panel
+        </Section>
+        <Section
           title="Upcoming events"
           action={
             !isMember && (
@@ -400,14 +412,21 @@ export function Overview({ s, go, edit, pickWeek }) {
             )
           }
         >
-          <EventList events={upcoming} />
-        </Panel>
+          {upcoming.length ? (
+            <EventList events={upcoming} />
+          ) : (
+            <div className="events-empty">
+              <CalendarDays size={20} />
+              <span>No upcoming events scheduled.</span>
+            </div>
+          )}
+        </Section>
       </div>
       {!isMember && <BusinessTrends s={s} />}
       {s.weeks.length > 0 && (
-        <Panel title="Programme weeks">
+        <Section title="Programme weeks" plain>
           <WeekCards s={s} onPick={pickWeek} />
-        </Panel>
+        </Section>
       )}
     </>
   );
