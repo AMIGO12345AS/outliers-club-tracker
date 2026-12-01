@@ -1500,10 +1500,23 @@ export function Preferences({ s, edit, act, busy, tab }) {
                 : "none",
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-              <Trophy size={18} style={{ color: "var(--muted)", flexShrink: 0 }} />
+            <div style={{ display: "flex", alignItems: "center", gap: "0.85rem" }}>
+              <span
+                style={{
+                  width: 38,
+                  height: 38,
+                  borderRadius: 8,
+                  border: "1px solid var(--line-strong)",
+                  background: "rgba(255, 255, 255, 0.03)",
+                  display: "grid",
+                  placeItems: "center",
+                  flexShrink: 0,
+                }}
+              >
+                <Trophy size={18} style={{ color: "var(--muted)" }} />
+              </span>
               <div>
-                <strong style={{ display: "block", fontSize: "0.92rem" }}>
+                <strong style={{ display: "block", fontSize: "0.94rem" }}>
                   Join your cohort leaderboard
                 </strong>
                 <small style={{ color: "var(--muted)" }}>
@@ -1527,14 +1540,14 @@ export function Preferences({ s, edit, act, busy, tab }) {
             </button>
           </div>
         )}
-        {(s.leaderboard.length > 0 || s.user.opted) && (
+        {Boolean(s.leaderboard.length > 0 || s.user.opted) && (
           <DataTable
             columns={["Rank", "Display name", "XP", "Days complete"]}
             rows={s.leaderboard.map((x, i) => [
               i,
-              1 + s.leaderboard.filter((p) => p.xp > x.xp).length,
+              "#" + (1 + s.leaderboard.filter((p) => p.xp > x.xp).length),
               x.name,
-              x.xp,
+              x.xp + " XP",
               x.days,
             ])}
             empty="No other members have opted in yet."
