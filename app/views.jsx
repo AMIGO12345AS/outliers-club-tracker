@@ -1467,7 +1467,48 @@ export function Preferences({ s, edit, act, busy, tab }) {
 
   if (tab === "Leaderboard")
     return (
-      <Panel title="Cohort leaderboard">
+      <Panel
+        title="Cohort leaderboard"
+        action={
+          <button
+            className={s.user.opted ? "" : "primary"}
+            disabled={busy}
+            onClick={() =>
+              act({
+                action: "profile",
+                alias: s.user.alias || s.user.name,
+                opted: !s.user.opted,
+              })
+            }
+          >
+            {s.user.opted ? "Leave leaderboard" : "Join leaderboard"}
+          </button>
+        }
+      >
+        {!s.user.opted && (
+          <div className="row" style={{ marginBottom: "0.75rem" }}>
+            <div>
+              <strong>Join your cohort leaderboard</strong>
+              <small>
+                Share your display name ({s.user.alias || s.user.name}), XP, and
+                completed days with your cohort.
+              </small>
+            </div>
+            <button
+              className="primary"
+              disabled={busy}
+              onClick={() =>
+                act({
+                  action: "profile",
+                  alias: s.user.alias || s.user.name,
+                  opted: true,
+                })
+              }
+            >
+              Join leaderboard
+            </button>
+          </div>
+        )}
         <DataTable
           columns={["Rank", "Display name", "XP", "Days complete"]}
           rows={s.leaderboard.map((x, i) => [
@@ -1477,7 +1518,7 @@ export function Preferences({ s, edit, act, busy, tab }) {
             x.xp,
             x.days,
           ])}
-          empty="No members have opted in yet. You can join from your profile."
+          empty="No members have opted in yet. Click Join leaderboard above to appear here."
         />
       </Panel>
     );
