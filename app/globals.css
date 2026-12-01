@@ -746,8 +746,8 @@ td strong {
 
 .week-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.7rem;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.75rem;
   padding: 1rem;
 }
 
@@ -758,14 +758,16 @@ td strong {
   text-align: left;
   background: #141822;
   border-color: var(--line);
-  padding: 0.95rem 1rem;
+  padding: 1rem 1.05rem;
   justify-content: flex-start;
-  border-radius: 6px;
+  border-radius: 8px;
+  transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s ease;
 }
 
 .week-grid button:hover {
   background: #181d29;
   border-color: var(--accent);
+  transform: translateY(-1px);
 }
 
 .week-grid strong {
