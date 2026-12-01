@@ -418,18 +418,22 @@
     color: #cbd5e1;
   }
   .phone-content .tabs {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    display: flex;
+    flex-wrap: wrap;
     background: var(--soft);
     border-radius: 0.75rem;
     padding: 3px;
     gap: 2px;
   }
   .phone-content .tabs button {
+    flex: 1 1 22%;
+    min-width: 72px;
     border: 0;
     background: none;
-    padding: 0.32rem;
+    padding: 0.36rem 0.5rem;
     font-size: 0.85rem;
+    text-align: center;
+    justify-content: center;
   }
   .phone-content .tabs [aria-pressed="true"] {
     background: #1d4ed8;
