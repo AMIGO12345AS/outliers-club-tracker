@@ -26,11 +26,15 @@ import {
 import {
   active,
   addDays,
+  buildMemberCheckInMessage,
+  buildWhatsAppUrl,
+  businessReport,
+  categories,
+  extractPhone,
   financeAccess,
+  memberEngagement,
   roles,
   scheduled,
-  categories,
-  businessReport,
 } from "../lib/tracker/rules.mjs";
 import { buildSandboxedHtml, parseVideoEmbed } from "../lib/media/embed";
 import { CurriculumStudio } from "./curriculum-studio";
@@ -104,15 +108,60 @@ function Badge({ children }) {
           "Programme completed",
           "Published",
           "Active",
+          "On track",
         ].includes(children)
           ? "good"
-          : ["Pending", "Pending payment", "Flagged"].includes(children)
+          : ["Pending", "Pending payment", "Flagged", "At risk", "Needs nudge", "Not started"].includes(children)
             ? "amber"
             : "")
       }
     >
       {children}
     </span>
+  );
+}
+
+function WhatsAppIcon() {
+  return (
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2m5.81 14.08c-.24.68-1.42 1.3-1.97 1.38-.5.08-1.15.11-1.85-.12-.43-.14-.98-.32-1.69-.62-2.97-1.28-4.91-4.27-5.06-4.47-.15-.2-1.21-1.61-1.21-3.07 0-1.46.76-2.18 1.03-2.48.27-.3.59-.37.79-.37h.57c.18 0 .43-.07.67.51.24.59.83 2.04.9 2.19.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.18-.31.4-.45.54-.15.15-.3.31-.13.61.17.3.77 1.27 1.65 2.05 1.13 1.01 2.09 1.32 2.39 1.47.3.15.47.12.64-.07.18-.2.74-.86.94-1.16.2-.3.4-.25.67-.15.27.1 1.72.81 2.02.96.3.15.49.22.56.34.07.12.07.7-.17 1.38" />
+    </svg>
+  );
+}
+
+function WhatsAppAction({ member, cohort, today, totalDays, compact = false }) {
+  const message = buildMemberCheckInMessage(member, cohort, today, totalDays);
+  const url = buildWhatsAppUrl(member.notes, message);
+  if (!url) {
+    return (
+      <button
+        type="button"
+        className="wa-btn disabled"
+        disabled
+        title="No phone number saved in member notes"
+      >
+        <WhatsAppIcon />
+        {!compact && <span>No phone</span>}
+      </button>
+    );
+  }
+  return (
+    <a
+      className="button wa-btn"
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={`Send WhatsApp check-in:\n${message}`}
+    >
+      <WhatsAppIcon />
+      {!compact && <span>WhatsApp</span>}
+    </a>
   );
 }
 
@@ -696,6 +745,15 @@ export function Directory({ s, tab, edit, act, busy }) {
               </details>
             ),
             <div className="actions" key="a">
+              {tab === "Follow-ups" && (
+                <WhatsAppAction
+                  member={p}
+                  cohort={s.cohorts.find((c) => c.id === p.cohort)}
+                  today={s.today}
+                  totalDays={s.totalDays || 30}
+                  compact
+                />
+              )}
               <button disabled={busy} onClick={() => edit("member", p)}>
                 Manage
               </button>
@@ -742,6 +800,212 @@ export function Directory({ s, tab, edit, act, busy }) {
           )
         }
       />
+    </>
+  );
+}
+
+export function MemberProgress({ s, edit, act, busy }) {
+  const [q, setQ] = useState("");
+  const [cid, setCid] = useState("");
+  const [health, setHealth] = useState("");
+  const [sortBy, setSortBy] = useState("inactive");
+
+  if (s.user.role === "member") return null;
+
+  const totalDays = s.totalDays || 30;
+  const cohortMap = new Map(s.cohorts.map((c) => [c.id, c]));
+
+  const enriched = (s.members || []).map((p) => {
+    const cohort = cohortMap.get(p.cohort) || null;
+    const eng = memberEngagement(p, cohort, s.today, totalDays);
+    const phone = extractPhone(p.notes);
+    return { p, cohort, eng, phone };
+  });
+
+  const activeRows = enriched.filter((x) => x.eng.isActive);
+  const onTrackCount = activeRows.filter((x) => x.eng.health === "On track").length;
+  const atRiskCount = activeRows.filter(
+    (x) => x.eng.health === "At risk" || x.eng.health === "Not started",
+  ).length;
+  const avgRate = activeRows.length
+    ? Math.round(
+        activeRows.reduce((sum, x) => sum + x.eng.rate, 0) / activeRows.length,
+      )
+    : 0;
+
+  const filtered = enriched
+    .filter(({ p, eng, phone }) => {
+      if (cid && p.cohort !== cid) return false;
+      if (health && eng.health !== health) return false;
+      const needle = q.trim().toLowerCase();
+      if (!needle) return true;
+      return (
+        p.name.toLowerCase().includes(needle) ||
+        p.email.toLowerCase().includes(needle) ||
+        (phone && phone.includes(needle.replace(/\D/g, "")))
+      );
+    })
+    .sort((a, b) => {
+      if (sortBy === "streak") return b.eng.streak - a.eng.streak || b.eng.xp - a.eng.xp;
+      if (sortBy === "xp") return b.eng.xp - a.eng.xp || b.eng.rate - a.eng.rate;
+      if (sortBy === "lowest") return a.eng.rate - b.eng.rate || b.eng.daysInactive - a.eng.daysInactive;
+      if (sortBy === "name") return a.p.name.localeCompare(b.p.name);
+      return b.eng.daysInactive - a.eng.daysInactive || a.eng.rate - b.eng.rate;
+    });
+
+  const lastActiveLabel = (eng) => {
+    if (!eng.last) return "Never";
+    if (eng.daysInactive === 0) return "Today";
+    if (eng.daysInactive === 1) return "1d ago";
+    return `${eng.daysInactive}d ago`;
+  };
+
+  return (
+    <>
+      <Stats
+        items={[
+          ["Active members", activeRows.length, Users],
+          ["On track", onTrackCount, TrendingUp],
+          ["Needs attention", atRiskCount, Flag],
+          ["Avg on-track rate", avgRate + "%", Activity],
+        ]}
+      />
+      <Panel title="Member streaks & engagement">
+        <div className="filters">
+          <label className="search">
+            <Search size={17} />
+            <input
+              aria-label="Search member progress"
+              placeholder="Search name, email or phone"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+            />
+          </label>
+          <select
+            aria-label="Filter by cohort"
+            value={cid}
+            onChange={(e) => setCid(e.target.value)}
+          >
+            <option value="">All cohorts</option>
+            {s.cohorts.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Filter by engagement health"
+            value={health}
+            onChange={(e) => setHealth(e.target.value)}
+          >
+            <option value="">All health states</option>
+            <option value="On track">On track</option>
+            <option value="Needs nudge">Needs nudge</option>
+            <option value="Not started">Not started</option>
+            <option value="At risk">At risk</option>
+            <option value="Pending">Pending</option>
+            <option value="Inactive">Inactive</option>
+          </select>
+          <select
+            aria-label="Sort members"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+          >
+            <option value="inactive">Sort: Most inactive</option>
+            <option value="lowest">Sort: Lowest completion</option>
+            <option value="streak">Sort: Highest streak</option>
+            <option value="xp">Sort: Highest XP</option>
+            <option value="name">Sort: Name A–Z</option>
+          </select>
+        </div>
+        <DataTable
+          columns={[
+            "Member",
+            "Health",
+            "Progress",
+            "Streak",
+            "XP",
+            "Last active",
+            "Check-in",
+          ]}
+          empty="No members match these filters."
+          rows={filtered.map(({ p, cohort, eng, phone }) => [
+            p.id,
+            <div className="identity" key="m">
+              <Avatar name={p.name} />
+              <div>
+                <strong>{p.name}</strong>
+                <small>
+                  {cohort?.name || "No cohort"}
+                  {phone ? ` · +${phone}` : ""}
+                </small>
+              </div>
+            </div>,
+            <div key="h" style={{ display: "flex", flexDirection: "column", gap: "0.25rem", alignItems: "flex-start" }}>
+              <Badge>{eng.health}</Badge>
+              <small style={{ color: "var(--muted)", fontSize: "0.75rem" }}>
+                {eng.effectiveStatus}
+              </small>
+            </div>,
+            <div className="progress-mini" key="p">
+              <div className="progress-mini-head">
+                <strong>{eng.rate}%</strong>
+                <small>
+                  {eng.completed}/{totalDays}d
+                </small>
+              </div>
+              <progress value={eng.rate} max={100} />
+            </div>,
+            <div key="s">
+              <strong>{dayCount(eng.streak)}</strong>
+              <small style={{ color: "var(--muted)" }}>
+                Best: {dayCount(eng.longest)}
+              </small>
+            </div>,
+            <strong key="x">{eng.xp} XP</strong>,
+            <div key="l">
+              <strong>{lastActiveLabel(eng)}</strong>
+              <small style={{ color: "var(--muted)" }}>
+                {p.contact ? `Contacted ${dayLabel(p.contact)}` : "No check-in logged"}
+              </small>
+            </div>,
+            <div className="actions" key="a">
+              <WhatsAppAction
+                member={p}
+                cohort={cohort}
+                today={s.today}
+                totalDays={totalDays}
+              />
+              {act && (
+                <button
+                  disabled={busy}
+                  title="Log today as last check-in date"
+                  onClick={() =>
+                    act({
+                      action: "member",
+                      person: p.id,
+                      name: p.name,
+                      email: p.email,
+                      cohort: p.cohort,
+                      status: p.status,
+                      expiry: p.expiry,
+                      flagged: Boolean(p.flagged),
+                      notes: p.notes || "",
+                      contacted: true,
+                    })
+                  }
+                >
+                  <Check size={14} />
+                  Log check-in
+                </button>
+              )}
+              <button disabled={busy} onClick={() => edit("member", p)}>
+                Manage
+              </button>
+            </div>,
+          ])}
+        />
+      </Panel>
     </>
   );
 }

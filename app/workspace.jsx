@@ -11,6 +11,7 @@ import {
   LogOut,
   Settings,
   ShieldCheck,
+  TrendingUp,
   Trophy,
   UserRound,
   Users,
@@ -28,6 +29,7 @@ import {
   Cohorts,
   Directory,
   Finance,
+  MemberProgress,
   Overview,
   Preferences,
   Programme,
@@ -41,6 +43,7 @@ const icons = {
   Memberships: IdCard,
   Finance: Wallet,
   Curriculum: BookOpen,
+  "Member progress": TrendingUp,
   Programme: BookOpen,
   Cohorts: CalendarDays,
   "Follow-ups": Flag,
@@ -58,6 +61,7 @@ const subtitles = {
   Finance: "Record and reconcile community payments.",
   Cohorts: "Manage cohort dates, offline breaks and events.",
   Curriculum: "Manage programme activities, blueprints and preparation.",
+  "Member progress": "Track member streaks, completion rates and send WhatsApp check-ins.",
   "Follow-ups": "Members who need support or have been flagged by staff.",
   Settings: "Set programme rewards and membership defaults.",
   Access: "Manage staff invitations and account access.",
@@ -134,7 +138,7 @@ export default function Workspace({
             ...(financeAccess(role) ? ["Finance"] : []),
           ],
         ],
-        ["Programme", ["Curriculum", "Cohorts", "Follow-ups"]],
+        ["Programme", ["Curriculum", "Member progress", "Cohorts", "Follow-ups"]],
         [
           "Administration",
           ["Settings", ...(role === "founder" ? ["Access"] : []), "Audit log"],
@@ -445,6 +449,8 @@ export default function Workspace({
               act={act}
               busy={busy}
             />
+          ) : current === "Member progress" ? (
+            <MemberProgress s={s} edit={edit} act={act} busy={busy} />
           ) : current === "Cohorts" ? (
             <Cohorts s={s} edit={edit} act={act} busy={busy} />
           ) : ["Programme", "Curriculum"].includes(current) ? (

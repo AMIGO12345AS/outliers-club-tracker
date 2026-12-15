@@ -5,9 +5,13 @@ import fs from "node:fs";
 import { identify, mutate, snapshot } from "../lib/tracker/service.mjs";
 import {
   addDays,
+  buildMemberCheckInMessage,
+  buildWhatsAppUrl,
   businessReport,
   currentDate,
   effectiveStatus,
+  extractPhone,
+  memberEngagement,
   metrics,
   scheduled,
 } from "../lib/tracker/rules.mjs";
@@ -629,4 +633,52 @@ test("payments: edit pending, reuse rejected UTR, refund validation, and externa
     act(f, { action: "review", id: blockedRen.id, status: "Verified" }),
     /requires an active or completed/,
   );
+});
+
+test("member engagement health, phone extraction, and personalized WhatsApp links", () => {
+  assert.equal(extractPhone("Phone: +91 6282472050 · WhatsApp: Yes"), "916282472050");
+  assert.equal(extractPhone("Phone: 8714554736"), "918714554736");
+  assert.equal(extractPhone("WhatsApp: No · Outliers"), null);
+
+  const cohort = { id: "c1", name: "December", start: "2026-12-01", pause: 0 };
+  const today = "2026-12-15";
+
+  const onTrack = {
+    name: "Edwin G Binoy",
+    status: "Active programme",
+    enabled: 1,
+    expiry: "2026-12-30",
+    notes: "Phone: +91 6282472050",
+    stats: { completed: 12, streak: 5, longest: 6, xp: 140, rate: 85, percent: 40, last: "2026-12-15" },
+  };
+  assert.equal(memberEngagement(onTrack, cohort, today, 30).health, "On track");
+  const onTrackMsg = buildMemberCheckInMessage(onTrack, cohort, today, 30);
+  assert.match(onTrackMsg, /Edwin/);
+  assert.match(onTrackMsg, /5-day streak/);
+  const waUrl = buildWhatsAppUrl(onTrack.notes, onTrackMsg);
+  assert.ok(waUrl.startsWith("https://wa.me/916282472050?text="));
+
+  const atRisk = {
+    name: "Salman",
+    status: "Active programme",
+    enabled: 1,
+    expiry: "2026-12-30",
+    notes: "Phone: +91 7736160446",
+    stats: { completed: 4, streak: 0, longest: 3, xp: 40, rate: 30, percent: 13, last: "2026-12-10" },
+  };
+  const atRiskEng = memberEngagement(atRisk, cohort, today, 30);
+  assert.equal(atRiskEng.health, "At risk");
+  assert.equal(atRiskEng.daysInactive, 5);
+  assert.match(buildMemberCheckInMessage(atRisk, cohort, today, 30), /5 days since your last check-in/);
+
+  const notStarted = {
+    name: "Neeraj Krishna",
+    status: "Active continuation",
+    enabled: 1,
+    expiry: "2026-12-30",
+    notes: "WhatsApp: No · Outliers",
+    stats: { completed: 0, streak: 0, longest: 0, xp: 0, rate: 0, percent: 0, last: null },
+  };
+  assert.equal(memberEngagement(notStarted, cohort, "2026-12-01", 30).health, "Not started");
+  assert.equal(buildWhatsAppUrl(notStarted.notes, "hi"), null);
 });
