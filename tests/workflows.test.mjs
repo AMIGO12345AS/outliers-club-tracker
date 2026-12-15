@@ -12,6 +12,7 @@ import {
   effectiveStatus,
   extractPhone,
   memberEngagement,
+  mergePhoneInNotes,
   metrics,
   scheduled,
 } from "../lib/tracker/rules.mjs";
@@ -681,4 +682,8 @@ test("member engagement health, phone extraction, and personalized WhatsApp link
   };
   assert.equal(memberEngagement(notStarted, cohort, "2026-12-01", 30).health, "Not started");
   assert.equal(buildWhatsAppUrl(notStarted.notes, "hi"), null);
+
+  const merged = mergePhoneInNotes("WhatsApp: No · Outliers", "9876543210");
+  assert.equal(merged, "Phone: +91 9876543210 · WhatsApp: No · Outliers");
+  assert.equal(extractPhone(merged), "919876543210");
 });

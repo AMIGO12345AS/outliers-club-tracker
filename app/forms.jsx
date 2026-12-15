@@ -21,6 +21,8 @@ import {
   taskTypes,
   addDays,
   scheduled,
+  extractPhone,
+  mergePhoneInNotes,
 } from "../lib/tracker/rules.mjs";
 import { buildSandboxedHtml, parseVideoEmbed } from "../lib/media/embed";
 
@@ -117,8 +119,18 @@ export function formFor(kind, s, row = {}) {
         fields: [
           field("name", "Full name"),
           field("email", "Sign-in email", "", "email"),
+          field("phone", "WhatsApp / Phone", "", "tel", {
+            optional: true,
+            placeholder: "+91 9876543210",
+          }),
           choice("cohort", "Cohort", cs, row.cohort || cs[0]?.[0]),
         ],
+        convert: (body) => {
+          const notes = mergePhoneInNotes("", body.phone);
+          const next = { ...body, notes };
+          delete next.phone;
+          return next;
+        },
         save: "Create invitation",
         note: "The member can sign in with this email once they have access to the site. Share the site link with them.",
       };
@@ -141,7 +153,8 @@ export function formFor(kind, s, row = {}) {
         ],
         save: "Create invitation",
       };
-    case "member":
+    case "member": {
+      const currentPhone = extractPhone(row.notes);
       return {
         title: row.name,
         action: "member",
@@ -152,6 +165,16 @@ export function formFor(kind, s, row = {}) {
           ...(!row.claimed || s.user.role === "founder"
             ? [field("email", "Sign-in email", row.email, "email")]
             : []),
+          field(
+            "phone",
+            "WhatsApp / Phone",
+            currentPhone ? `+${currentPhone}` : "",
+            "tel",
+            {
+              optional: true,
+              placeholder: "+91 9876543210",
+            },
+          ),
           ...(cs.length
             ? [choice("cohort", "Cohort", cs, row.cohort || cs[0]?.[0])]
             : []),
@@ -165,8 +188,15 @@ export function formFor(kind, s, row = {}) {
           check("flagged", "Flag for follow-up", row.flagged),
           check("contacted", "Mark contacted today"),
         ],
+        convert: (body) => {
+          const notes = mergePhoneInNotes(body.notes, body.phone);
+          const next = { ...body, notes };
+          delete next.phone;
+          return next;
+        },
         extend: true,
       };
+    }
     case "cohort":
       return {
         title: row.id ? "Edit cohort" : "Create cohort",
